@@ -47,7 +47,7 @@ factors follow the sample-size rule (flow 0.1, storage 0.1^0.75).
 All simulations run on Euler and are started by the user. Nothing here was submitted or run on the real scenario.
 
 - `env.sh`: the single source of run settings (seed, capacity, Java module, memory, CPUs, threads), sourced by every job.
-- `common.sh`, `s0a.sbatch`, `s0b.sbatch`, `s1_smoke.sbatch`, `submit.sh`, `build_dist.sh`: per-run directory under
+- `common.sh`, `s0a.sbatch`, `s0b.sbatch`, `s1_smoke.sbatch`, `s1.sbatch`, `submit.sh`, `build_dist.sh`: per-run directory under
   `$SCRATCH`, with jar, config copy, output, git describe and SHA256 of config, jar and inputs.
 - `compare_runs.py`: S0a and S0b against the old S0 reference (car 43.8, car passenger 11.9, PT 8.8, walk 17.8,
   bike 2.0), deviation per mode, criterion within 3 percentage points.
@@ -75,9 +75,17 @@ run is the first test of those.
 
 1. Run S0a and S0b on Euler, compare with `compare_runs.py`. If neither is within 3 pp, tell the user before calibrating
    any constants.
-2. Run the S1 smoke job (iterations 0 to 3, fixed pseudo-schedule, no feedback), then `check_s1_smoke.py`.
-3. Step 7: feedback loop that feeds `PooledDrtEstimator` from the DRT events each iteration.
-4. Step 8: full S1 run and evaluation. No fleet-size sweeps until the user asks.
+2. Run the S1 smoke job (iterations 0 to 3, now with the feedback loop), then `check_s1_smoke.py`.
+3. Step 7, done (2026-12-07): `DrtObservationCollector` turns the DRT events of an iteration into estimator
+   observations; `DrtFeedbackListener` adds them to `PooledDrtEstimator` at the next iteration start (respecting
+   `freezeAfterIteration`) and rebuilds the routing copy from its W and T; the utility reads the same estimator. Outputs:
+   `drt_observations.csv`, `drt_pseudo_convergence.csv`, `drt_pseudo_cells_iter<k>.csv`,
+   `drt_pseudo_schedule_iter<k>.csv.gz`. Tested on the toy scenario (`TestDrtPtFeedback`) and in a local 3-iteration
+   S1 run: W moved from the prior 300 s to 450 to 1000 s per cell, mean |dW| 451 s then 108 s. The spec's convergence
+   check over about 20 iterations is part of the Euler run. Not built: the analysis-only fleet-state log
+   `drt_request_state_iter<k>.csv`.
+4. Step 8: full S1 run (`s1.sbatch`, 60 iterations) and evaluation (`scripts/drtpt/analyse_drt_in_pt.ipynb`). No
+   fleet-size sweeps until the user asks.
 
 Commands:
 
@@ -87,6 +95,7 @@ scripts/euler/submit.sh s0a --dry-run             # on Euler
 scripts/euler/submit.sh s0a
 scripts/euler/submit.sh s0b
 scripts/euler/submit.sh s1_smoke
+scripts/euler/submit.sh s1                        # 60 iterations with the feedback loop
 python3 scripts/euler/compare_runs.py --reference-dir <old S0 output> --run S0a=<run>/output --run S0b=<run>/output --threshold 3
 python3 scripts/euler/check_s1_smoke.py <s1_smoke run dir>
 ```

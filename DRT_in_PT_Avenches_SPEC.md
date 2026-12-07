@@ -241,7 +241,7 @@ Each step ends with a test that passes before the next step starts. Prefer a tin
 Euler cluster: reuse the repo's existing SLURM/launch setup for S0. Log memory use of the SwissRailRaptor rebuild each iteration.
 
 ### Implementation status (2026-12-04)
-Done and tested locally (unit tests and a toy scenario, no simulation of the real scenario): stops (4.0), pseudo-schedule builder and pooled estimator, routing and leg rewrite (4.2), utility and fare including `PtPredictor` for drt legs (4.3, step 6), teleport on rejection with counts (4.4, step 5), start-up reroute of trips on the removed lines. Scripted for Euler, not run: S0a, S0b, S1 smoke (`scripts/euler/`, see `NOTES_discovery.md` section 21). Open: feedback loop (step 7), S1 run (step 8). All simulations run on Euler, started by the user.
+Done and tested locally (unit tests and a toy scenario, no simulation of the real scenario): stops (4.0), pseudo-schedule builder and pooled estimator, routing and leg rewrite (4.2), utility and fare including `PtPredictor` for drt legs (4.3, step 6), teleport on rejection with counts (4.4, step 5), start-up reroute of trips on the removed lines. Feedback loop (step 7) done on 2026-12-07: `DrtObservationCollector` and `DrtFeedbackListener`, tested on the toy scenario and in a local 3-iteration S1 run (see `DRT_IMPLEMENTATION_SUMMARY.md` section 5). Scripted for Euler, not run: S0a, S0b, S1 smoke, S1 with 60 iterations (`scripts/euler/`, see `NOTES_discovery.md` section 21). Open: the S1 run and its evaluation (step 8). All simulations run on Euler, started by the user.
 
 ## 8. Remaining defaults (change only if the user says so)
 
