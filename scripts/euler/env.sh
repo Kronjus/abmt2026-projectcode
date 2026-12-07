@@ -7,6 +7,13 @@
 #   $RUN_ROOT/dist/    jar, GIT_DESCRIBE, JAR.sha256 (made locally by scripts/euler/build_dist.sh, then uploaded)
 #   $RUN_ROOT/r/       one directory per run: jar/ config/ meta/ output/ run.log
 #   $RUN_ROOT/logs/    the SLURM logs
+#
+# Naming (the same everywhere):
+#   variant     s0a | s0b | s1 | s1_smoke            the job script <variant>.sbatch and the argument of submit.sh
+#   run name    <variant>_<last iteration>it         e.g. s0a_60it, s1_smoke_3it (run_name below)
+#   SLURM job   abmt-<run name>                      log: $RUN_ROOT/logs/abmt-<run name>-<job id>.log
+#   run dir     $RUN_ROOT/r/<run name>_<MMDD-HHMM>   one per submission, never reused
+#   locally     results/<run name>/output            download of <run dir>/output/ (results/ is gitignored)
 
 # ===== FILL IN OR CHECK. The defaults are assumptions, see NOTES_discovery.md section 21 =====
 : "${EULER_ACCOUNT:=}"                 # SLURM account / share (--account). Empty: no account is passed.
@@ -15,6 +22,9 @@
 : "${MEM_PER_CPU:=2000M}"              # memory per CPU, 24 GB in total with 12 CPUs
 : "${EULER_MODULES:=stack/2024-06 openjdk/25}"   # ASSUMED module names, check with `module avail openjdk`. Java 25 or later.
 : "${RUN_ROOT:=${SCRATCH:-}/abmt}"     # working directory, under $SCRATCH
+: "${MAIL_USER:=}"                     # e-mail for job notifications. Empty: SLURM's default, the address of the
+                                       # submitting Euler account (<user>@ethz.ch). Set it in your shell, not here.
+MAIL_TYPE=END,FAIL                     # a mail when a job ends (also after a timeout, the state is in the subject) or fails
 
 # ===== identical for S0a, S0b and S1: do not override per run =====
 CPUS=12                                # CPUs per task. The old S0 ran on 12 cores.
@@ -26,9 +36,30 @@ RANDOM_SEED=518745                     # global.randomSeed, the seed of the base
 FLOW_CAP_FACTOR=0.1                    # qsim.flowCapacityFactor = sample size
 STORAGE_CAP_FACTOR=0.1778279410038923  # qsim.storageCapacityFactor = 0.1^0.75 (SwitzerlandConfigurator.applySampleSizeRule)
 LAST_ITERATION_S0=60                   # iterations of S0a and S0b
-S1_SMOKE_LAST_ITERATION=3              # S1 smoke run: iterations 0 to 3 (4 iterations)
 LAST_ITERATION_S1=60                   # full S1 run with the feedback loop, the same length as S0a and S0b
+LAST_ITERATION_S1_SMOKE=3              # S1 smoke run: iterations 0 to 3 (4 iterations)
+# Mobsim start settings that DVRP requires in S1, applied to every run so that S0 and S1 simulate the day alike
+QSIM_START_TIME=00:00:00                           # qsim.startTime
+QSIM_START_INTERPRETATION=onlyUseStarttime         # qsim.simStarttimeInterpretation
+QSIM_DELAY_INSTANT_TELEPORT_ARRIVALS=true          # qsim.delayInstantTeleportationArrivals
 JAR_NAME=switzerland-2.0.0.jar
 
 DATA_DIR="$RUN_ROOT/data"
 DIST_DIR="$RUN_ROOT/dist"
+
+# last_iteration <variant>: the last iteration of a variant
+last_iteration() {
+	case "$1" in
+		s0a|s0b) echo "$LAST_ITERATION_S0" ;;
+		s1) echo "$LAST_ITERATION_S1" ;;
+		s1_smoke) echo "$LAST_ITERATION_S1_SMOKE" ;;
+		*) return 1 ;;
+	esac
+}
+
+# run_name <variant>: <variant>_<last iteration>it, the name of the run everywhere (job, run dir, results folder)
+run_name() {
+	local last
+	last=$(last_iteration "$1") || return 1
+	echo "${1}_${last}it"
+}

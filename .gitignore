@@ -39,3 +39,4 @@ simulation_output
 
 # Euler build output (scripts/euler/build_dist.sh)
 /dist/
+/results/

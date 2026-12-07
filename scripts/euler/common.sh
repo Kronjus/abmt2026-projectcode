@@ -1,16 +1,20 @@
 #!/bin/bash
 # Common logic of the job scripts: prepares a per-run directory, runs the simulation, writes the metadata.
-# Not to be called directly. The job scripts (s0a.sbatch, s0b.sbatch, s1_smoke.sbatch) call run_variant.
+# Not to be called directly. The job scripts (s0a, s0b, s1, s1_smoke .sbatch) call run_variant.
 set -euo pipefail
 source "${ABMT_SCRIPTS:?Submit through scripts/euler/submit.sh}/env.sh"
 
 log() { echo "[$(date -Iseconds)] $*"; }
 fail() { log "ERROR: $*"; exit 2; }
 
-# run_variant <name> <config file in the data folder> <last iteration> [extra RunSimulation arguments ...]
+# run_variant <variant> <config file in the data folder> [extra RunSimulation arguments ...]
+# The last iteration and the run name come from env.sh (last_iteration, run_name), so they cannot drift apart.
 run_variant() {
-	local name="$1" config="$2" last_iteration="$3"
-	shift 3
+	local variant="$1" config="$2"
+	shift 2
+	local last_iteration name
+	last_iteration=$(last_iteration "$variant") || fail "unknown variant $variant"
+	name=$(run_name "$variant")
 
 	[ -n "${SCRATCH:-}" ] || fail "SCRATCH is not set"
 	: "${RUN_DIR:?RUN_DIR is set by submit.sh}"
@@ -46,7 +50,7 @@ run_variant() {
 		fi
 	done
 	( cd "$RUN_DIR/config" && sha256sum "$config" ) > "$RUN_DIR/meta/config.sha256"
-	( cd "$RUN_DIR/config" && find migrated drt_s1_inputs -type f 2>/dev/null | sort | xargs -r sha256sum ) \
+	( cd "$RUN_DIR/config" && { find migrated drt_s1_inputs -type f 2>/dev/null || true; } | sort | xargs -r sha256sum ) \
 		> "$RUN_DIR/meta/inputs.sha256"
 
 	# what code made the run: git describe (and a hash of the working tree state) from the local build
@@ -54,6 +58,7 @@ run_variant() {
 	cp "$DIST_DIR/GIT_STATUS.sha256" "$RUN_DIR/meta/git_status.sha256" 2>/dev/null || true
 	{
 		echo "run=$name"
+		echo "variant=$variant"
 		echo "config=$config"
 		echo "last_iteration=$last_iteration"
 		echo "seed=$RANDOM_SEED threads=$THREADS qsim_threads=$QSIM_THREADS cpus=$CPUS xmx=$JAVA_XMX"
@@ -73,6 +78,11 @@ run_variant() {
 		--config:qsim.numberOfThreads "$QSIM_THREADS"
 		--config:qsim.flowCapacityFactor "$FLOW_CAP_FACTOR"
 		--config:qsim.storageCapacityFactor "$STORAGE_CAP_FACTOR"
+		--config:qsim.startTime "$QSIM_START_TIME"
+		--config:qsim.simStarttimeInterpretation "$QSIM_START_INTERPRETATION"
+		--config:qsim.delayInstantTeleportationArrivals "$QSIM_DELAY_INSTANT_TELEPORT_ARRIVALS"
+		--config:controller.writeEventsInterval "$last_iteration"
+		--config:controller.writePlansInterval "$last_iteration"
 		"$@")
 	printf '%q ' "${command[@]}" > "$RUN_DIR/meta/command.txt"
 	echo >> "$RUN_DIR/meta/command.txt"

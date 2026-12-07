@@ -12,8 +12,9 @@ bike 2.0, in percent of all trips). If --reference-dir is given, its trips are a
 If no variant meets the criterion the script says so: the constants must not be calibrated before the user is told.
 
 Usage:
-  python3 scripts/euler/compare_runs.py --reference-dir data/Fribourg_10pct/output_basecase_60it \\
-      --run S0a=$RUN_ROOT/r/s0a-1204-1400 --run S0b=$RUN_ROOT/r/s0b-1204-1405
+  python3 scripts/euler/compare_runs.py --reference-dir results/s0_old_60it/output \\
+      --run S0a=results/s0a_60it/output --run S0b=results/s0b_60it/output
+  (on Euler: --run S0a=$RUN_ROOT/r/s0a_60it_<MMDD-HHMM>; the naming is in env.sh)
 """
 import argparse
 import csv
