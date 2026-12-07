@@ -104,6 +104,8 @@ public class RunSimulation {
         configurator.updateConfig(config);
         configurator.configure(config);
         cmd.applyConfiguration(config);
+        // after the command line: storage factor = sampleSize^0.75, same for S0 and S1
+        SwitzerlandConfigurator.applySampleSizeRule(config);
         PtRouteCacheModule.applyCommand(cmd, config);
         var rustSettings = RustRoutingModule.applyCommand(cmd, config);
         DsimIntegration dsim = DsimIntegration.fromCommand(cmd, config);

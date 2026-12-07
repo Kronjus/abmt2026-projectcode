@@ -39,6 +39,7 @@ public class RunVDFSimulation {
         configurator.updateConfig(config);
         configurator.configure(config);
         cmd.applyConfiguration(config);
+        SwitzerlandConfigurator.applySampleSizeRule(config);
 
         // add vdf module to the config
         VDFConfigGroup vdfConfig = VDFConfigGroup.getOrCreate(config);

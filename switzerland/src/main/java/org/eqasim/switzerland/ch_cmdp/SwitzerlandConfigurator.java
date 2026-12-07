@@ -1,5 +1,6 @@
 package org.eqasim.switzerland.ch_cmdp;
 
+import org.eqasim.core.components.config.EqasimConfigGroup;
 import org.eqasim.core.simulation.EqasimConfigurator;
 import org.eqasim.switzerland.ch_cmdp.config.SwissPTZonesConfigGroup;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.SwissModeChoiceModule;
@@ -89,6 +90,46 @@ public class SwitzerlandConfigurator extends EqasimConfigurator {
 		config.qsim().setNumberOfThreads(Math.min(12, Runtime.getRuntime().availableProcessors()));
 		config.global().setNumberOfThreads(Runtime.getRuntime().availableProcessors());
 
+	}
+
+	/** Relative tolerance of the sample size rule below (1%). */
+	public static final double SAMPLE_SIZE_RULE_TOLERANCE = 0.01;
+
+	/**
+	 * The capacity factors of a sample follow a deliberate rule: the flow capacity factor equals the sample
+	 * size and the storage capacity factor equals {@code sampleSize^0.75} (for a 10% sample 0.1 and 0.1778).
+	 *
+	 * <p>MATSim 2026.0 itself insists that storage and flow factors are equal within
+	 * {@code global.relativeToleranceForSampleSizeFactors}, which defaults to 0 and has no config or command
+	 * line parameter, only a public setter. This method (1) enforces our rule, failing with a clear message
+	 * if it is violated, and (2) sets MATSim's tolerance to exactly what the configured factors need, so
+	 * MATSim's own check stays active with the smallest allowance that admits our rule.
+	 *
+	 * <p>Call after the command line options were applied to the config, so that overrides cannot bypass it.
+	 */
+	public static void applySampleSizeRule(Config config) {
+		double sampleSize = EqasimConfigGroup.get(config).getSampleSize();
+		double flow = config.qsim().getFlowCapFactor();
+		double storage = config.qsim().getStorageCapFactor();
+		double expectedStorage = Math.pow(sampleSize, 0.75);
+
+		if (Math.abs(flow - sampleSize) > SAMPLE_SIZE_RULE_TOLERANCE * sampleSize) {
+			throw new IllegalArgumentException(String.format(
+					"qsim.flowCapacityFactor=%s must equal the sample size %s (eqasim.sampleSize) within %.0f%%", flow,
+					sampleSize, 100.0 * SAMPLE_SIZE_RULE_TOLERANCE));
+		}
+		if (Math.abs(storage - expectedStorage) > SAMPLE_SIZE_RULE_TOLERANCE * expectedStorage) {
+			throw new IllegalArgumentException(String.format(
+					"qsim.storageCapacityFactor=%s must equal sampleSize^0.75 = %s (sample size %s) within %.0f%%",
+					storage, expectedStorage, sampleSize, 100.0 * SAMPLE_SIZE_RULE_TOLERANCE));
+		}
+
+		double needed = Math.abs(storage - flow) / flow;
+		String countsFile = config.counts().getCountsFileName();
+		if (countsFile != null && !countsFile.isEmpty()) {
+			needed = Math.max(needed, Math.abs(config.counts().getCountsScaleFactor() - flow) / flow);
+		}
+		config.global().setRelativeToleranceForSampleSizeFactors(needed * 1.001 + 1e-9);
 	}
 
 	public void removeBikeFromRoutedModes(Config config) {
