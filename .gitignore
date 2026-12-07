@@ -36,3 +36,6 @@ __pycache__/
 /data/
 simulation_output
 /CLAUDE.md
+
+# Euler build output (scripts/euler/build_dist.sh)
+/dist/
