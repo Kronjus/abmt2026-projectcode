@@ -4,9 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.BufferedReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.eqasim.switzerland.ch_cmdp.drtpt.ToyDrtPtScenario.Outcome;
@@ -26,6 +28,7 @@ import org.matsim.contrib.dvrp.passenger.PassengerRequestRejectedEvent;
 import org.matsim.contrib.dvrp.passenger.PassengerRequestScheduledEvent;
 import org.matsim.core.router.RoutingModeMainModeIdentifier;
 import org.matsim.core.router.TripStructureUtils;
+import org.matsim.core.utils.io.IOUtils;
 
 /**
  * Step 4 acceptance test: a small mobsim run through the real controller, the real DRT module and the DRT-in-PT modules.
@@ -79,6 +82,28 @@ public class TestDrtPtMobsim {
 
 		// R4: the identifier bound in the simulation, not only the class under test
 		assertEquals(RoutingModeMainModeIdentifier.class, outcome.mainModeIdentifierClass);
+
+		// the analysis outputs (trips csv, modestats) label a DRT-only trip as pt too, not as drt
+		assertEquals(RoutingModeMainModeIdentifier.class, outcome.analysisMainModeIdentifierClass);
+		// the trips csv of iteration 0 (the compression suffix follows the config, .zst by default)
+		Path trips;
+		try (var files = Files.list(outcome.output.resolve("ITERS/it.0"))) {
+			trips = files.filter(f -> f.getFileName().toString().startsWith("0.trips.csv")).findFirst().orElseThrow();
+		}
+		try (BufferedReader reader = IOUtils.getBufferedReader(trips.toString())) {
+			List<String> header = Arrays.asList(reader.readLine().split(";"));
+			int mainMode = header.indexOf("main_mode");
+			int modes = header.indexOf("modes");
+			int drtTrips = 0;
+			for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+				String[] row = line.split(";", -1);
+				if (Arrays.asList(row[modes].split("-")).contains("drt")) {
+					drtTrips++;
+					assertEquals("main_mode of " + row[header.indexOf("trip_id")], "pt", row[mainMode]);
+				}
+			}
+			assertEquals("all six trips use the DRT", 6, drtTrips);
+		}
 
 		// --- the diagnostics
 		Path utilisation = outcome.output.resolve("drt_utilisation.csv");

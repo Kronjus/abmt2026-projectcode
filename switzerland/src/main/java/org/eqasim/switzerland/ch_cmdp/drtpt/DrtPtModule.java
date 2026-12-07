@@ -16,6 +16,7 @@ import org.matsim.core.controler.events.IterationEndsEvent;
 import org.matsim.core.controler.events.IterationStartsEvent;
 import org.matsim.core.controler.listener.IterationEndsListener;
 import org.matsim.core.controler.listener.IterationStartsListener;
+import org.matsim.core.router.AnalysisMainModeIdentifier;
 import org.matsim.core.router.MainModeIdentifier;
 import org.matsim.core.router.RoutingModeMainModeIdentifier;
 import org.matsim.core.router.RoutingModule;
@@ -39,7 +40,8 @@ import ch.sbb.matsim.routing.pt.raptor.SwissRailRaptorRoutingModuleProvider;
  * The mobsim only gets the {@code drt} legs and the real schedule.</li>
  * <li>Main mode: the DRT module of MATSim binds its own {@code MainModeIdentifier}, which would identify a trip made of
  * {@code drt} legs as a {@code drt} trip. Here the routing-mode identifier is bound again, so that such a trip stays a
- * {@code pt} trip (risk R4).</li>
+ * {@code pt} trip (risk R4). The same identifier is bound for the analysis outputs ({@code output_trips.csv},
+ * {@code modestats}).</li>
  * <li>Diagnostics: the utilisation of the fleet and the rebuild of the routing data are written per iteration.</li>
  * </ul>
  */
@@ -48,6 +50,9 @@ public class DrtPtModule extends AbstractModule {
 	public void install() {
 		// The DRT module (registered before this one) binds MultiModeDrtMainModeIdentifier. Later modules win.
 		bind(MainModeIdentifier.class).to(RoutingModeMainModeIdentifier.class);
+		// The analysis outputs (output_trips.csv, modestats) use MATSim's DefaultAnalysisMainModeIdentifier otherwise, whose
+		// mode hierarchy labels a DRT-only trip (walk-drt-walk) as drt. Label trips by their routing mode there as well.
+		bind(AnalysisMainModeIdentifier.class).to(RoutingModeMainModeIdentifier.class);
 
 		bind(DrtPtRoutingData.class).asEagerSingleton();
 		bind(DrtPtExpectations.class).in(Singleton.class);

@@ -38,6 +38,7 @@ import org.matsim.core.events.handler.BasicEventHandler;
 import org.matsim.core.network.NetworkUtils;
 import org.matsim.core.population.PopulationUtils;
 import org.matsim.core.population.routes.RouteUtils;
+import org.matsim.core.router.AnalysisMainModeIdentifier;
 import org.matsim.core.router.MainModeIdentifier;
 import org.matsim.core.router.TripStructureUtils;
 import org.matsim.core.scenario.ScenarioUtils;
@@ -66,6 +67,7 @@ final class ToyDrtPtScenario {
 	static final class Outcome {
 		final List<Event> events = new CopyOnWriteArrayList<>();
 		Class<?> mainModeIdentifierClass;
+		Class<?> analysisMainModeIdentifierClass;
 		Scenario scenario;
 		Path output;
 	}
@@ -87,6 +89,8 @@ final class ToyDrtPtScenario {
 		private final Outcome outcome;
 		@Inject
 		MainModeIdentifier identifier;
+		@Inject
+		AnalysisMainModeIdentifier analysisIdentifier;
 
 		CaptureMainModeIdentifier(Outcome outcome) {
 			this.outcome = outcome;
@@ -95,6 +99,7 @@ final class ToyDrtPtScenario {
 		@Override
 		public void notifyStartup(StartupEvent event) {
 			outcome.mainModeIdentifierClass = identifier.getClass();
+			outcome.analysisMainModeIdentifierClass = analysisIdentifier.getClass();
 		}
 	}
 
@@ -172,8 +177,7 @@ final class ToyDrtPtScenario {
 			config.replanning().setMaxAgentPlanMemorySize(3);
 		}
 		config.controller().setWriteEventsInterval(0);
-		config.controller().setWritePlansInterval(0);
-		config.controller().setCreateGraphs(false);
+		config.controller().setWritePlansInterval(0);		config.controller().setCreateGraphs(false);
 		config.controller().setDumpDataAtEnd(false);
 		config.transit().setUseTransit(true);
 		config.global().setNumberOfThreads(1);
