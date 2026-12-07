@@ -168,6 +168,14 @@ public class RunSimulation {
             if (dsim == null) {
                 controller.addOverridingModule(new SBBTransitModule());
                 controller.configureQSimComponents(components -> {
+                    // A second configureQSimComponents replaces the first one (the configurator's, which activates the DVRP
+                    // components): without this, drt legs would be teleported instead of served. Only with the DRT-PT module,
+                    // so that S0 is unchanged.
+                    if (config.getModules().containsKey(
+                            org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtConfigGroup.GROUP_NAME)) {
+                        org.matsim.contrib.dvrp.run.DvrpQSimComponents.activateAllModes(
+                                org.matsim.contrib.drt.run.MultiModeDrtConfigGroup.get(config)).configure(components);
+                    }
                     new SBBTransitEngineQSimModule().configure(components);
                 });
                 controller.addOverridingQSimModule(new SampledTransitDwellQSimModule());

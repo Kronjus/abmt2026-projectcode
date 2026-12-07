@@ -3,6 +3,10 @@ package org.eqasim.switzerland.ch_cmdp;
 import org.eqasim.core.components.config.EqasimConfigGroup;
 import org.eqasim.core.simulation.EqasimConfigurator;
 import org.eqasim.switzerland.ch_cmdp.config.SwissPTZonesConfigGroup;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtConfigGroup;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtModeChoiceModule;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtModule;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtQSimModule;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.SwissModeChoiceModule;
 import org.eqasim.switzerland.ch_cmdp.routing.pt_cache.PtRouteCacheConfigGroup;
 import org.eqasim.switzerland.ch_cmdp.walk.WalkConfigGroup;
@@ -28,7 +32,13 @@ public class SwitzerlandConfigurator extends EqasimConfigurator {
 		registerConfigGroup(new SwissPTZonesConfigGroup(), true);
 		registerConfigGroup(new PtRouteCacheConfigGroup(), true);
 		registerConfigGroup(new WalkConfigGroup(), true);
+		// Optional: only active when the config has a drtPt module, so S0 is unaffected.
+		registerConfigGroup(new DrtPtConfigGroup(), true);
 		registerModule(new SwissModeChoiceModule(cmd));
+		// Registered last: later modules win, and these override the DRT module's main mode identifier and the pt predictor.
+		registerModule(new DrtPtModule(), DrtPtConfigGroup.GROUP_NAME);
+		registerModule(new DrtPtModeChoiceModule(), DrtPtConfigGroup.GROUP_NAME);
+		registerQSimModule(new DrtPtQSimModule(), DrtPtConfigGroup.GROUP_NAME);
 	}
 
 	@Override
