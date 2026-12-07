@@ -5,7 +5,7 @@ usage: check_s1_smoke.py <run dir or output dir> [--events FILE] [--plans FILE]
 
 Checks (exit code 1 if any fails):
   1. DRT rides > 0 in at least one iteration (drt_utilisation.csv)
-  2. zero stuck agents: the stuck_agents column of every iteration and the stuckAndAbort events of the events file
+  2. no agent stuck on a drt or drt_rejected leg (stuckAndAbort events); other stuck persons are only reported
   3. rejections counted: drt_rejections.csv total == number of 'PassengerRequest rejected' events of that iteration
   4. no synthetic line in the mobsim: no TransitDriverStarts event of a route starting with drtsyn_
   5. every trip with a drt leg has routing mode pt on all its legs (output_plans.xml.gz, selected plans)
@@ -51,7 +51,7 @@ def read_csv(path):
 
 
 def scan_events(path):
-    counts = {"stuck": 0, "stuck_drivers": 0, "rejected": 0, "synthetic": 0, "rejected_arrivals": 0}
+    counts = {"stuck": 0, "stuck_drt": 0, "stuck_drivers": 0, "rejected": 0, "synthetic": 0, "rejected_arrivals": 0}
     with opener(path) as f:
         for line in f:
             if 'type="stuckAndAbort"' in line:
@@ -61,6 +61,10 @@ def scan_events(path):
                     counts["stuck_drivers"] += 1
                 else:
                     counts["stuck"] += 1
+                    # the leg the person was on; none if it was in an activity
+                    leg = re.search(r'legMode="([^"]*)"', line)
+                    if leg and leg.group(1) in ("drt", "drt_rejected"):
+                        counts["stuck_drt"] += 1
             elif 'type="PassengerRequest rejected"' in line:
                 counts["rejected"] += 1
             elif 'type="TransitDriverStarts"' in line and 'transitRouteId="drtsyn_' in line:
@@ -119,8 +123,6 @@ def main():
     util = read_csv(out / "drt_utilisation.csv")
     rides = sum(int(r["rides"]) for r in util)
     check("DRT rides > 0", rides > 0, f"{rides} rides in {len(util)} iterations")
-    stuck_col = sum(int(r["stuck_agents"]) for r in util)
-    check("zero stuck agents (utilisation)", stuck_col == 0, f"{stuck_col} stuck agents over all iterations")
 
     rej = read_csv(out / "drt_rejections.csv") if (out / "drt_rejections.csv").exists() else []
     totals = {int(r["iteration"]): (int(r["requests"]), int(r["rejections"])) for r in rej if r["group"] == "all"}
@@ -137,7 +139,12 @@ def main():
         check("events file", False, "no events file found (writeEventsInterval?)")
     else:
         c = scan_events(events)
-        check("zero stuck agents (events)", c["stuck"] == 0, f"{c['stuck']} stuckAndAbort events of persons in iteration {iteration} (plus {c['stuck_drivers']} transit drivers at the end of the day, not counted)")
+        # The spec requires zero agents stuck because of the DRT. Agents still waiting for PT, walking or in an
+        # activity at the end of the simulated day also occur in S0 (about 370 to 480 at 10 %) and are only reported.
+        check("no agent stuck on a drt leg", c["stuck_drt"] == 0,
+              f"{c['stuck_drt']} stuck on a drt or drt_rejected leg in iteration {iteration}; "
+              f"{c['stuck']} persons stuck at the end of the day in total "
+              f"(plus {c['stuck_drivers']} transit drivers, not counted)")
         counted = totals.get(iteration)
         check("rejection count equals events", counted is not None and counted[1] == c["rejected"],
               f"file {counted[1] if counted else 'n/a'}, events {c['rejected']}, drt_rejected arrivals {c['rejected_arrivals']}")

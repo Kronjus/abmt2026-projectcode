@@ -16,20 +16,22 @@ PLANS_BAD = PLANS_OK.replace('<leg mode="drt"><attributes><attribute name="routi
                              '<leg mode="drt"><attributes><attribute name="routingMode">drt</attribute>')
 
 
-def make(root, stuck=0, rejected=2, synthetic=False, plans=PLANS_OK):
+def make(root, stuck=(), rejected=2, synthetic=False, plans=PLANS_OK):
+    """stuck: leg modes of persons stuck at the end of the day (None: stuck in an activity, no leg mode)."""
     out = Path(root) / "output"
     (out / "ITERS" / "it.2").mkdir(parents=True)
     (out / "drt_utilisation.csv").write_text(
         "iteration,requests,accepted,rejected,rides,vehicles,service_hours,occupied_hours,vehicle_utilisation,"
         "mean_occupancy_when_occupied,committed_share,idle_share,requests_per_vehicle,mean_wait_s,stuck_agents\n"
-        f"2,10,8,2,8,3,18,2,0.1,1.2,0.3,0.7,3.3,300.0,{stuck}\n")
+        f"2,10,8,2,8,3,18,2,0.1,1.2,0.3,0.7,3.3,300.0,{len(stuck)}\n")
     (out / "drt_rejections.csv").write_text(
         "iteration,group,period,distanceClass,requests,rejections,rate\n2,town,1,0,10,2,0.2\n2,all,all,all,10,2,0.2\n")
     (out / "drt_startup_reroute.csv").write_text(
         "plans_checked,trips_rerouted,trips_with_drt,trips_without_drt\n100,61,50,11\n")
     events = ["<events>"] + ['<event time="1" type="PassengerRequest rejected" />'] * rejected
-    if stuck:
-        events.append('<event time="2" type="stuckAndAbort" />')
+    for i, mode in enumerate(stuck):
+        leg = f' legMode="{mode}"' if mode else ""
+        events.append(f'<event time="108000.0" type="stuckAndAbort" person="{i}" link="l"{leg}  />')
     if synthetic:
         events.append('<event time="3" type="TransitDriverStarts" transitRouteId="drtsyn_a_b" />')
     events.append("</events>")
@@ -52,10 +54,22 @@ class CheckS1Smoke(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("ALL CHECKS PASSED", r.stdout)
 
-    def test_stuck_fails(self):
+    def test_stuck_on_a_drt_leg_fails(self):
+        for mode in ("drt", "drt_rejected"):
+            with tempfile.TemporaryDirectory() as d:
+                make(d, stuck=("pt", mode))
+                r = run(d)
+                self.assertEqual(r.returncode, 1, mode)
+                self.assertIn("no agent stuck on a drt leg", r.stdout)
+
+    def test_stuck_elsewhere_at_the_end_of_the_day_passes_and_is_reported(self):
+        # agents still waiting for PT, walking or in an activity at the end of the day are not a DRT issue (S0 has
+        # as many); they are reported, not failed
         with tempfile.TemporaryDirectory() as d:
-            make(d, stuck=1)
-            self.assertEqual(run(d).returncode, 1)
+            make(d, stuck=("pt", "walk", "car", None))
+            r = run(d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("4 persons stuck at the end of the day", r.stdout)
 
     def test_count_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as d:
