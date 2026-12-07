@@ -1,5 +1,5 @@
 #!/bin/bash
-# Submit helper. You run it on Euler:   scripts/euler/submit.sh s0a | s0b | s1_smoke  [--dry-run]
+# Submit helper. You run it on Euler:   scripts/euler/submit.sh s0a | s0b | s1_smoke | s1  [--dry-run]
 # --dry-run checks everything and prints the sbatch command without submitting.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -9,7 +9,7 @@ source "$HERE/env.sh"
 variant="${1:-}"
 dry="${2:-}"
 script="$HERE/${variant}.sbatch"
-[ -n "$variant" ] && [ -f "$script" ] || { echo "usage: $0 s0a|s0b|s1_smoke [--dry-run]"; exit 1; }
+[ -n "$variant" ] && [ -f "$script" ] || { echo "usage: $0 s0a|s0b|s1_smoke|s1 [--dry-run]"; exit 1; }
 [ -n "${SCRATCH:-}" ] || { echo "SCRATCH is not set"; exit 1; }
 [ -d "$DATA_DIR" ] || { echo "scenario data not found: $DATA_DIR"; exit 1; }
 [ -f "$DIST_DIR/$JAR_NAME" ] || { echo "jar not found: $DIST_DIR/$JAR_NAME (run scripts/euler/build_dist.sh locally and upload dist/)"; exit 1; }

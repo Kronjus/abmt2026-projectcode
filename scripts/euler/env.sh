@@ -26,7 +26,8 @@ RANDOM_SEED=518745                     # global.randomSeed, the seed of the base
 FLOW_CAP_FACTOR=0.1                    # qsim.flowCapacityFactor = sample size
 STORAGE_CAP_FACTOR=0.1778279410038923  # qsim.storageCapacityFactor = 0.1^0.75 (SwitzerlandConfigurator.applySampleSizeRule)
 LAST_ITERATION_S0=60                   # iterations of S0a and S0b
-S1_SMOKE_LAST_ITERATION=3              # S1 smoke run: iterations 0 to 3 (4 iterations), fixed pseudo schedule, no feedback
+S1_SMOKE_LAST_ITERATION=3              # S1 smoke run: iterations 0 to 3 (4 iterations)
+LAST_ITERATION_S1=60                   # full S1 run with the feedback loop, the same length as S0a and S0b
 JAR_NAME=switzerland-2.0.0.jar
 
 DATA_DIR="$RUN_ROOT/data"
