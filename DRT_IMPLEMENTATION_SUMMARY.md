@@ -28,7 +28,7 @@ Scenarios: **S0** = baseline without DRT (two parameter variants, S0a and S0b), 
 | Scenario preparation | `PrepareDrtPtScenario` | Removes lines 533/540 from the mobsim schedule, writes the removed-lines list and the removed transfer times, the fleet and the S1 inputs. |
 | Pseudo-schedule | `SyntheticScheduleBuilder`, `PooledDrtEstimator`, `FreeFlowTimes` | Builds the synthetic lines `drtsyn_<from>_<to>` (8,454 lines, about 760,860 departures a day at the prior), deterministic phase per pair, padding at the rail station. The estimator pools observations and falls back from pair to group-period to group to all to prior. |
 | Routing | `DrtPtRoutingData`, `DrtPtRaptorFactory`, `DrtLegRewriter`, `DrtLegs` | SwissRailRaptor is rebuilt at each iteration start from a routing copy (real schedule plus synthetic lines). Legs on synthetic routes are rewritten into real `drt` legs. The mobsim never sees a synthetic line. |
-| Main mode | `DrtPtModule` | A trip made only of `drt` legs stays a `pt` trip (routing-mode main-mode identifier). |
+| Main mode | `DrtPtModule`, `RoutingModeAnalysisModule` | A trip made only of `drt` legs stays a `pt` trip (routing-mode main-mode identifier). The analysis outputs of every `ch_cmdp` run, S0 included, label trips by routing mode, so S0 and S1 are labelled alike. |
 | Utility and fare | `SwissDrtPtPredictor`, `DrtPtVariables`, `DrtPtExpectations`, `DrtExpectations`, `DrtPtModeChoiceModule` | `PtPredictor` handles drt legs: expected wait `(1-r)·W`, in-vehicle `(1-r)·T + r·T_reject`, a constant per drt leg. The fare is that of the bus stop pair it replaces, plus an optional surcharge. |
 | Rejection fallback | `RejectionFallbackPassengerEngine`, `DrtPtQSimModule`, `DrtRejectionStats` | A rejected request does not leave the agent stuck: the leg becomes a teleported `drt_rejected` leg with time `factor × unshared + fixed`. Rejections are counted per origin group, period and distance class. |
 | Start-up reroute | `DrtPtStartupReroute` | Before the first mobsim, trips whose plan uses a route not in the mobsim schedule (the removed lines, 61 PT legs a day in the sample) are rerouted over the routing copy. The population file is not edited. |
@@ -47,6 +47,15 @@ factors follow the sample-size rule (flow 0.1, storage 0.1^0.75).
 All simulations run on Euler and are started by the user. Nothing here was submitted or run on the real scenario.
 
 - `env.sh`: the single source of run settings (seed, capacity, Java module, memory, CPUs, threads), sourced by every job.
+- Naming, the same everywhere (defined in `env.sh`): variant `s0a | s0b | s1 | s1_smoke`; run name
+  `<variant>_<last iteration>it` (e.g. `s0a_60it`); SLURM job `abmt-<run name>`; run directory
+  `$RUN_ROOT/r/<run name>_<MMDD-HHMM>`; locally `results/<run name>/output` (gitignored). The old S0 reference is
+  `results/s0_old_60it/output`.
+- Settings shared by every run (`common.sh`): seed, threads, capacity factors, events and plans written at the last
+  iteration, and the mobsim start settings DVRP requires in S1 (`qsim.startTime 00:00:00`,
+  `simStarttimeInterpretation onlyUseStarttime`, `delayInstantTeleportationArrivals true`), so S0 and S1 simulate alike.
+- E-mail from SLURM when a job ends (also after a timeout) or fails (`MAIL_TYPE=END,FAIL`), to the address of the
+  submitting Euler account, or to `MAIL_USER` if set in the shell.
 - `common.sh`, `s0a.sbatch`, `s0b.sbatch`, `s1_smoke.sbatch`, `s1.sbatch`, `submit.sh`, `build_dist.sh`: per-run directory under
   `$SCRATCH`, with jar, config copy, output, git describe and SHA256 of config, jar and inputs.
 - `compare_runs.py`: S0a and S0b against the old S0 reference (car 43.8, car passenger 11.9, PT 8.8, walk 17.8,
@@ -96,8 +105,10 @@ scripts/euler/submit.sh s0a
 scripts/euler/submit.sh s0b
 scripts/euler/submit.sh s1_smoke
 scripts/euler/submit.sh s1                        # 60 iterations with the feedback loop
-python3 scripts/euler/compare_runs.py --reference-dir <old S0 output> --run S0a=<run>/output --run S0b=<run>/output --threshold 3
-python3 scripts/euler/check_s1_smoke.py <s1_smoke run dir>
+rsync -a euler:$RUN_ROOT/r/s0a_60it_<MMDD-HHMM>/output/ results/s0a_60it/output/   # locally, per run
+python3 scripts/euler/compare_runs.py --reference-dir results/s0_old_60it/output --run S0a=results/s0a_60it/output --run S0b=results/s0b_60it/output --threshold 3
+python3 scripts/euler/check_s1_smoke.py results/s1_smoke_3it/output
+scripts/drtpt/analyse_s1.ipynb                    # S1 against S0a (results/s1_60it, results/s0a_60it)
 ```
 
 ## 6. Disclosure
