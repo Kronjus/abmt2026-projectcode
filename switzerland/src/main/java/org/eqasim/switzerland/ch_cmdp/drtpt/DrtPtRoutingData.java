@@ -20,6 +20,8 @@ import org.apache.logging.log4j.Logger;
 import org.eqasim.switzerland.ch_cmdp.drtpt.SyntheticScheduleBuilder.DrtStop;
 import org.matsim.api.core.v01.Id;
 import org.matsim.api.core.v01.Scenario;
+import org.matsim.api.core.v01.network.Link;
+import org.matsim.core.utils.geometry.CoordUtils;
 import org.matsim.core.config.Config;
 import org.matsim.core.config.ConfigGroup;
 import org.matsim.core.config.ConfigUtils;
@@ -45,8 +47,9 @@ import ch.sbb.matsim.routing.pt.raptor.SwissRailRaptorData;
  * <li>The synthetic lines are never put into {@code scenario.getTransitSchedule()}. Only the <em>facilities</em> of the DRT
  * stops are added to it (no lines, no transfer relations), because the fare and the utility look the stops of a DRT
  * leg up there.</li>
- * <li>Until the pseudo schedule gets its feedback (step 7) the times are the prior: wait {@code priorWaitMinutes}, ride
- * time free-flow time times {@code detourFactor}.</li>
+ * <li>The first build uses the prior (wait {@code priorWaitMinutes}, ride time free-flow time times
+ * {@code detourFactor}). Later builds use the estimates of the {@link PooledDrtEstimator}, fed by
+ * {@link DrtFeedbackListener}.</li>
  * </ul>
  */
 @Singleton
@@ -174,13 +177,52 @@ public class DrtPtRoutingData {
 		return current;
 	}
 
-	/** Builds the routing copy and the RAPTOR data and hands them over atomically. */
+	/** Free-flow car time between two DRT stops, the reference of the ride time T. */
+	public double freeFlow_s(TransitStopFacility from, TransitStopFacility to) {
+		return freeFlow.between(from.getLinkId(), to.getLinkId()).time_s();
+	}
+
+	/** Id of the DRT stop on a link: there is at most one stop per link. */
+	public Map<Id<Link>, String> stopIdsByLink() {
+		Map<Id<Link>, String> map = new LinkedHashMap<>();
+		for (TransitStopFacility stop : stops.values()) {
+			map.put(stop.getLinkId(), stop.getId().toString());
+		}
+		return map;
+	}
+
+	/** Origin group (town or corridor) of a DRT stop. */
+	public String group(TransitStopFacility stop) {
+		return groups.getOrDefault(stop.getId().toString(), DrtStopGroups.TOWN);
+	}
+
+	/** The ordered stop pairs that get a synthetic line (straight-line distance above {@code minPairDistance}). */
+	public List<TransitStopFacility[]> pairs() {
+		List<TransitStopFacility[]> pairs = new ArrayList<>();
+		for (TransitStopFacility from : stops.values()) {
+			for (TransitStopFacility to : stops.values()) {
+				if (from != to
+						&& CoordUtils.calcEuclideanDistance(from.getCoord(), to.getCoord()) > drtPt.minPairDistance) {
+					pairs.add(new TransitStopFacility[] { from, to });
+				}
+			}
+		}
+		return pairs;
+	}
+
+	/** Builds the routing copy from the prior (iteration 0, or no observations yet). */
 	public synchronized Snapshot rebuild(int iteration) {
+		return rebuild(iteration, SyntheticScheduleBuilder.prior(drtPt, this::freeFlow_s));
+	}
+
+	/**
+	 * Builds the routing copy with the given expected waits and ride times and the RAPTOR data, and hands them over
+	 * atomically. Call only at the start of an iteration, never during the replanning.
+	 */
+	public synchronized Snapshot rebuild(int iteration, SyntheticScheduleBuilder.Times times) {
 		long start = System.nanoTime();
 
 		List<DrtStop> drtStops = SyntheticScheduleBuilder.stops(stops.values(), groups);
-		SyntheticScheduleBuilder.Times times = SyntheticScheduleBuilder.prior(drtPt,
-				(from, to) -> freeFlow.between(from.getLinkId(), to.getLinkId()).time_s());
 
 		SyntheticScheduleBuilder.Result build = SyntheticScheduleBuilder.build(scenario.getTransitSchedule(),
 				scenario.getTransitVehicles(), drtStops, times, formerToStop, removedTransfers, drtPt,

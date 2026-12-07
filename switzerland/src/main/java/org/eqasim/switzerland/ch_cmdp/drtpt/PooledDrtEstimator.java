@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The research core of the pseudo schedule (spec 4.1): estimates the expected wait W, the rejection rate r and the
@@ -87,6 +88,9 @@ public class PooledDrtEstimator {
 	private final Map<String, List<Observation>> byGroup = new HashMap<>();
 	private final List<Observation> all = new ArrayList<>();
 
+	// the cell-level estimates only change in addIteration; the replanning reads them from many threads
+	private final Map<String, Estimate> cellCache = new ConcurrentHashMap<>();
+
 	private final Map<String, List<Double>> waitHistory = new LinkedHashMap<>();
 	private Map<String, double[]> previousCells = null;
 
@@ -105,6 +109,7 @@ public class PooledDrtEstimator {
 	}
 
 	private void rebuild() {
+		cellCache.clear();
 		byPairPeriod.clear();
 		byGroupPeriod.clear();
 		byGroup.clear();
@@ -149,6 +154,10 @@ public class PooledDrtEstimator {
 	}
 
 	private Estimate waitOfCell(String group, int period) {
+		return cellCache.computeIfAbsent("w|" + groupPeriodKey(group, period), k -> computeWaitOfCell(group, period));
+	}
+
+	private Estimate computeWaitOfCell(String group, int period) {
 		Estimate estimate = waitFrom(byGroupPeriod.getOrDefault(groupPeriodKey(group, period), List.of()),
 				Level.GROUP_PERIOD);
 		if (estimate == null) {
@@ -192,6 +201,11 @@ public class PooledDrtEstimator {
 	}
 
 	private Estimate rejectionOfCell(String group, int period) {
+		return cellCache.computeIfAbsent("r|" + groupPeriodKey(group, period),
+				k -> computeRejectionOfCell(group, period));
+	}
+
+	private Estimate computeRejectionOfCell(String group, int period) {
 		Estimate estimate = rejectionFrom(byGroupPeriod.getOrDefault(groupPeriodKey(group, period), List.of()),
 				Level.GROUP_PERIOD);
 		if (estimate == null) {
@@ -215,6 +229,10 @@ public class PooledDrtEstimator {
 
 	/** Observed ride time over free-flow time, pooled by origin group and period. Prior: detourFactor. */
 	public Estimate rideRatio(String group, int period) {
+		return cellCache.computeIfAbsent("t|" + groupPeriodKey(group, period), k -> computeRideRatio(group, period));
+	}
+
+	private Estimate computeRideRatio(String group, int period) {
 		Estimate estimate = ratioFrom(byGroupPeriod.getOrDefault(groupPeriodKey(group, period), List.of()),
 				Level.GROUP_PERIOD);
 		if (estimate == null) {

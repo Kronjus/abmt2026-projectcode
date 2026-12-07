@@ -66,6 +66,8 @@ final class ToyDrtPtScenario {
 	/** What the run reports back. */
 	static final class Outcome {
 		final List<Event> events = new CopyOnWriteArrayList<>();
+		/** The same events, by iteration. */
+		final Map<Integer, List<Event>> eventsByIteration = new java.util.concurrent.ConcurrentHashMap<>();
 		Class<?> mainModeIdentifierClass;
 		Class<?> analysisMainModeIdentifierClass;
 		Scenario scenario;
@@ -74,14 +76,23 @@ final class ToyDrtPtScenario {
 
 	static final class Collector implements BasicEventHandler {
 		private final List<Event> events;
+		private final Map<Integer, List<Event>> byIteration;
+		private volatile int iteration;
 
-		Collector(List<Event> events) {
+		Collector(List<Event> events, Map<Integer, List<Event>> byIteration) {
 			this.events = events;
+			this.byIteration = byIteration;
+		}
+
+		@Override
+		public void reset(int iteration) {
+			this.iteration = iteration;
 		}
 
 		@Override
 		public void handleEvent(Event event) {
 			events.add(event);
+			byIteration.computeIfAbsent(iteration, k -> new CopyOnWriteArrayList<>()).add(event);
 		}
 	}
 
@@ -159,6 +170,14 @@ final class ToyDrtPtScenario {
 	 */
 	static Outcome run(Path dir, int agents, int vehicles, double maxWait_s, boolean rejectionFallback, int staleAgents,
 			int lastIteration, boolean replanning) throws Exception {
+		return run(dir, agents, vehicles, maxWait_s, rejectionFallback, staleAgents, lastIteration, replanning, c -> {
+		});
+	}
+
+	/** @param drtPtSettings changes to the {@code drtPt} config group, applied after the defaults of the toy scenario */
+	static Outcome run(Path dir, int agents, int vehicles, double maxWait_s, boolean rejectionFallback, int staleAgents,
+			int lastIteration, boolean replanning, java.util.function.Consumer<DrtPtConfigGroup> drtPtSettings)
+			throws Exception {
 		Outcome outcome = new Outcome();
 
 		Config config = ConfigUtils.createConfig(new DrtPtConfigGroup());
@@ -175,9 +194,16 @@ final class ToyDrtPtScenario {
 			}
 			config.changeMode().setModes(new String[] { "pt", "walk" });
 			config.replanning().setMaxAgentPlanMemorySize(3);
+		} else {
+			// several iterations with the same plans: the DRT demand stays the same, only the expectations change
+			var keep = new org.matsim.core.config.groups.ReplanningConfigGroup.StrategySettings();
+			keep.setStrategyName("KeepLastSelected");
+			keep.setWeight(1.0);
+			config.replanning().addStrategySettings(keep);
 		}
 		config.controller().setWriteEventsInterval(0);
-		config.controller().setWritePlansInterval(0);		config.controller().setCreateGraphs(false);
+		config.controller().setWritePlansInterval(0);
+		config.controller().setCreateGraphs(false);
 		config.controller().setDumpDataAtEnd(false);
 		config.transit().setUseTransit(true);
 		config.global().setNumberOfThreads(1);
@@ -265,6 +291,7 @@ final class ToyDrtPtScenario {
 		drtPt.formerToStopPath = formerFile.toString();
 		drtPt.removedTransferTimesPath = transferFile.toString();
 		drtPt.minPairDistance = 300.0;
+		drtPtSettings.accept(drtPt);
 
 		// --- six agents, one trip each, 2.4 km along the road: too far to walk
 		for (int i = 0; i < agents; i++) {
@@ -304,7 +331,7 @@ final class ToyDrtPtScenario {
 		controler.addOverridingModule(new AbstractModule() {
 			@Override
 			public void install() {
-				addEventHandlerBinding().toInstance(new Collector(outcome.events));
+				addEventHandlerBinding().toInstance(new Collector(outcome.events, outcome.eventsByIteration));
 				addControlerListenerBinding().toInstance(new CaptureMainModeIdentifier(outcome));
 			}
 		});

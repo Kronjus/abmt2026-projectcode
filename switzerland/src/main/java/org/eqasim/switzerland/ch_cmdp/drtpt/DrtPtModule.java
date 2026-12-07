@@ -10,12 +10,12 @@ import org.matsim.api.core.v01.Scenario;
 import org.matsim.api.core.v01.network.Network;
 import org.matsim.contrib.dvrp.router.DefaultMainLegRouter.RouteCreator;
 import org.matsim.contrib.dvrp.run.DvrpModes;
+import org.matsim.core.config.Config;
+import org.matsim.core.config.ConfigUtils;
 import org.matsim.core.controler.AbstractModule;
 import org.matsim.core.controler.OutputDirectoryHierarchy;
 import org.matsim.core.controler.events.IterationEndsEvent;
-import org.matsim.core.controler.events.IterationStartsEvent;
 import org.matsim.core.controler.listener.IterationEndsListener;
-import org.matsim.core.controler.listener.IterationStartsListener;
 import org.matsim.core.router.AnalysisMainModeIdentifier;
 import org.matsim.core.router.MainModeIdentifier;
 import org.matsim.core.router.RoutingModeMainModeIdentifier;
@@ -25,6 +25,7 @@ import com.google.inject.Inject;
 import com.google.inject.Injector;
 import com.google.inject.Key;
 import com.google.inject.Provider;
+import com.google.inject.Provides;
 import com.google.inject.Singleton;
 
 import ch.sbb.matsim.routing.pt.raptor.SwissRailRaptorFactory;
@@ -42,6 +43,8 @@ import ch.sbb.matsim.routing.pt.raptor.SwissRailRaptorRoutingModuleProvider;
  * {@code drt} legs as a {@code drt} trip. Here the routing-mode identifier is bound again, so that such a trip stays a
  * {@code pt} trip (risk R4). The same identifier is bound for the analysis outputs ({@code output_trips.csv},
  * {@code modestats}).</li>
+ * <li>Feedback (step 7): the DRT requests of an iteration feed the {@link PooledDrtEstimator}; the routing copy and the
+ * expectations of the next iteration come from its estimates ({@link DrtFeedbackListener}).</li>
  * <li>Diagnostics: the utilisation of the fleet and the rebuild of the routing data are written per iteration.</li>
  * </ul>
  */
@@ -61,7 +64,11 @@ public class DrtPtModule extends AbstractModule {
 		// MATSim requires explicit bindings; the provider is created here to wrap the module that it builds
 		bind(SwissRailRaptorRoutingModuleProvider.class);
 		addRoutingModuleBinding("pt").toProvider(PtRoutingModuleProvider.class);
-		addControlerListenerBinding().to(RoutingRebuildListener.class);
+
+		// feedback loop (step 7): the DRT requests of an iteration feed the estimator, and the routing copy and the
+		// expectations of the next iteration are built from it, at the iteration start
+		addEventHandlerBinding().to(DrtObservationCollector.class);
+		addControlerListenerBinding().to(DrtFeedbackListener.class);
 
 		// before the first mobsim: trips on the removed lines are routed again over the routing copy
 		bind(DrtPtStartupReroute.Worker.class);
@@ -101,24 +108,13 @@ public class DrtPtModule extends AbstractModule {
 		}
 	}
 
-	/** Rebuilds the routing data at the start of an iteration, never during the replanning. */
+	/** The observations of the DRT requests of an iteration, for the feedback loop. */
+	@Provides
 	@Singleton
-	static class RoutingRebuildListener implements IterationStartsListener {
-		private final DrtPtRoutingData routingData;
-
-		@Inject
-		RoutingRebuildListener(DrtPtRoutingData routingData) {
-			this.routingData = routingData;
-		}
-
-		@Override
-		public void notifyIterationStarts(IterationStartsEvent event) {
-			// the first iteration was already built for the routing before it (prior), do not repeat it
-			DrtPtRoutingData.Snapshot current = routingData.snapshot();
-			if (current.iteration() != event.getIteration()) {
-				routingData.rebuild(event.getIteration());
-			}
-		}
+	DrtObservationCollector provideObservationCollector(DrtPtRoutingData routingData, Config config) {
+		return new DrtObservationCollector(DrtPtConfigGroup.DRT_MODE,
+				ConfigUtils.addOrGetModule(config, DrtPtConfigGroup.class), routingData.stopIdsByLink(),
+				routingData.groupsByLink(), (from, to) -> routingData.freeFlow().between(from, to).time_s());
 	}
 
 	/** Writes {@code drt_rejections.csv} (the rejections of every iteration) and starts the next iteration with zero. */

@@ -13,9 +13,10 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
 /**
- * The expectations of the agents, from the {@link PooledDrtEstimator}. Until the feedback loop has fed it with
- * observations (step 7) the estimator answers with the prior: wait {@code priorWaitMinutes}, ride time free-flow time
- * times {@code detourFactor}, rejection rate 0.
+ * The expectations of the agents, from the {@link PooledDrtEstimator}, the same estimator that sets W and T of the
+ * synthetic lines. It is fed by {@link DrtFeedbackListener} at the start of each iteration; before it has
+ * observations it answers with the prior: wait {@code priorWaitMinutes}, ride time free-flow time times
+ * {@code detourFactor}, rejection rate 0.
  */
 @Singleton
 public class DrtPtExpectations implements DrtExpectations {
