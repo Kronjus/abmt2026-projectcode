@@ -35,6 +35,8 @@ public class SwitzerlandConfigurator extends EqasimConfigurator {
 		// Optional: only active when the config has a drtPt module, so S0 is unaffected.
 		registerConfigGroup(new DrtPtConfigGroup(), true);
 		registerModule(new SwissModeChoiceModule(cmd));
+		// All runs, S0 included: trips are labelled by their routing mode in the analysis outputs.
+		registerModule(new RoutingModeAnalysisModule());
 		// Registered last: later modules win, and these override the DRT module's main mode identifier and the pt predictor.
 		registerModule(new DrtPtModule(), DrtPtConfigGroup.GROUP_NAME);
 		registerModule(new DrtPtModeChoiceModule(), DrtPtConfigGroup.GROUP_NAME);

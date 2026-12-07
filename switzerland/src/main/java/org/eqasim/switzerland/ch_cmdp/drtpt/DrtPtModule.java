@@ -55,6 +55,8 @@ public class DrtPtModule extends AbstractModule {
 		bind(MainModeIdentifier.class).to(RoutingModeMainModeIdentifier.class);
 		// The analysis outputs (output_trips.csv, modestats) use MATSim's DefaultAnalysisMainModeIdentifier otherwise, whose
 		// mode hierarchy labels a DRT-only trip (walk-drt-walk) as drt. Label trips by their routing mode there as well.
+		// SwitzerlandConfigurator binds the same for every run (RoutingModeAnalysisModule); this module repeats it so that
+		// it is complete on its own (the toy scenario installs it without the configurator).
 		bind(AnalysisMainModeIdentifier.class).to(RoutingModeMainModeIdentifier.class);
 
 		bind(DrtPtRoutingData.class).asEagerSingleton();
