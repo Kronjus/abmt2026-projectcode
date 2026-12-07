@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.eqasim.core.simulation.mode_choice.cost.AbstractCostModel;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtLegs;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtConfigGroup;
+import org.matsim.core.config.Config;
+import org.matsim.core.config.ConfigUtils;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.costs.pt.PtStageCostCalculator;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.costs.pt.SwissPtStageCostCalculator;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.parameters.SwissCostParameters;
@@ -55,8 +59,11 @@ public class SwissPtCostModel extends AbstractCostModel {
 										|| (personVariables.age_a < 16 && personVariables.hasJuniorSubscription)
 										|| hasGleis7FreeTravel;
 
+		// Supplement per DRT leg (default 0), charged on top of whatever the ticket costs.
+		double surcharge = drtSurcharge_CHF(elements);
+
 		if (hasFreePublicTransport) {
-			return 0.0;
+			return surcharge;
 		}
 
 		// for testing purposes, we give ga to 70% of long distances trips
@@ -72,11 +79,11 @@ public class SwissPtCostModel extends AbstractCostModel {
 		if (personVariables.hasRegionalSubscription) {
 			double homeDistance_km = calculateHomeDistance_km(personVariables, trip);
 			if (homeDistance_km <= parameters.ptRegionalRadius_km) {
-				return 0.0;
+				return surcharge;
 			}
 		}
 
-		SwissPtVariables ptVariables         = ptRoutePredictor.predictVariables(person, trip, elements);
+		SwissPtVariables ptVariables        = ptRoutePredictor.predictVariables(person, trip, elements);
 		Map<String, List<SwissPtLegVariables>> groupedByAuthority =  ptVariables.getPricingStrategy();
 
 		boolean halfFareTariff = personVariables.hasHalbtaxSubscription || (personVariables.age_a <= 16);
@@ -98,6 +105,26 @@ public class SwissPtCostModel extends AbstractCostModel {
         }
 
 		double maximumPrice = halfFareTariff? 35.0 : 60.0;
-		return Math.min(price, maximumPrice);
+		return Math.min(price, maximumPrice) + surcharge;
+	}
+
+	/** Optional injection keeps the constructor unchanged for code that builds this model directly. */
+	@Inject(optional = true)
+	private Config config;
+
+	void setDrtFareSurcharge(double surcharge) {
+		this.drtFareSurchargeOverride = surcharge;
+	}
+
+	private Double drtFareSurchargeOverride = null;
+
+	double drtSurcharge_CHF(List<? extends PlanElement> elements) {
+		int drtLegs = DrtLegs.countDrtPtLegs(elements);
+		if (drtLegs == 0) {
+			return 0.0;
+		}
+		double perLeg = drtFareSurchargeOverride != null ? drtFareSurchargeOverride
+				: (config == null ? 0.0 : ConfigUtils.addOrGetModule(config, DrtPtConfigGroup.class).drtFareSurcharge);
+		return drtLegs * perLeg;
 	}
 }

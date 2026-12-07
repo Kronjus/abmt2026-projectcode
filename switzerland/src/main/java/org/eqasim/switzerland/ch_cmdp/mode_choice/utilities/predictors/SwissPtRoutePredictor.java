@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.eqasim.core.simulation.mode_choice.utilities.predictors.CachedVariablePredictor;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtLegs;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.utilities.variables.SwissPtLegVariables;
 import org.eqasim.switzerland.ch_cmdp.mode_choice.utilities.variables.SwissPtVariables;
 import org.eqasim.switzerland.ch_cmdp.utils.pricing.inputs.Authority;
@@ -143,6 +144,34 @@ public class SwissPtRoutePredictor extends CachedVariablePredictor<SwissPtVariab
     }
 
 
+    /**
+     * Stage of a DRT leg: the zones of its boarding and alighting stop, like a bus leg between
+     * the same two stops. Intermediate stops of the bus line it replaces are not known here, so
+     * zones only visited in between are not counted (documented limitation).
+     */
+    private SwissPtLegVariables drtStage(Leg leg, double departureTime, double arrivalTime) {
+        TransitStopFacility accessStop = schedule.getFacilities().get(DrtLegs.accessStop(leg));
+        TransitStopFacility egressStop = schedule.getFacilities().get(DrtLegs.egressStop(leg));
+
+        if (accessStop == null || egressStop == null) {
+            throw new IllegalStateException("DRT leg refers to a stop that is not in the schedule: "
+                    + DrtLegs.accessStop(leg) + " / " + DrtLegs.egressStop(leg));
+        }
+
+        String accessStopId = accessStop.getId().toString().replaceAll("\\.link.*$", "");
+        String egressStopId = egressStop.getId().toString().replaceAll("\\.link.*$", "");
+
+        Map<String, List<Zone>> stopsAndZones = new HashMap<>();
+        stopsAndZones.put(accessStopId, getZones(zonalRegistry, accessStopId).collect(Collectors.toList()));
+        stopsAndZones.put(egressStopId, getZones(zonalRegistry, egressStopId).collect(Collectors.toList()));
+
+        Map<String, List<Zone>> zones = cleanZoneInfo(stopsAndZones);
+        double sbbDistance = computeSBBDistance(zones, accessStopId, egressStopId);
+
+        return new SwissPtLegVariables(zones, departureTime, arrivalTime, leg.getRoute().getDistance(),
+                sbbDistance, accessStopId, egressStopId, accessStop.getName(), egressStop.getName());
+    }
+
     public SwissPtVariables predictPtVariables(List<? extends PlanElement> elements){
         SwissPtVariables tripDescription = new SwissPtVariables();
 
@@ -160,6 +189,13 @@ public class SwissPtRoutePredictor extends CachedVariablePredictor<SwissPtVariab
 
                 double departureTime = leg.getDepartureTime().seconds();
                 double arrivalTime   = departureTime + leg.getTravelTime().seconds();
+
+				// A DRT leg inside a pt trip is a PT leg between its stops: same fare logic,
+				// priced together with the other legs of the journey (one ticket).
+				if (DrtLegs.isDrtPtLeg(leg)) {
+					tripDescription.addStage(drtStage(leg, departureTime, arrivalTime));
+					continue;
+				}
 
 				if ("pt".equals(leg.getMode()) || leg.getRoute() instanceof TransitPassengerRoute) {
 					Route route = leg.getRoute();

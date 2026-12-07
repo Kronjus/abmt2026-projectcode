@@ -3,6 +3,7 @@ package org.eqasim.switzerland.ch_cmdp.mode_choice.utilities.estimators;
 import com.google.inject.Inject;
 import org.eqasim.core.components.calibration.VariablesWriter;
 import org.eqasim.switzerland.ch_cmdp.calibration.CmdpCalibrationVariables;
+import org.eqasim.switzerland.ch_cmdp.drtpt.DrtPtVariables;
 import org.eqasim.core.simulation.mode_choice.utilities.estimators.PtUtilityEstimator;
 import org.eqasim.core.simulation.mode_choice.utilities.predictors.PtPredictor;
 import org.eqasim.core.simulation.mode_choice.utilities.variables.PtVariables;
@@ -223,6 +224,14 @@ public class SwissPtDetailedUtilityEstimator extends PtUtilityEstimator {
         return 0.0;
     }
 
+    /** Utility added per DRT leg of the trip. Zero for trips without one, so S0 is not affected. */
+    protected double estimateDrtUtility(PtVariables variables) {
+        if (variables instanceof DrtPtVariables drt) {
+            return drt.drtConstant * drt.numberOfDrtLegs;
+        }
+        return 0.0;
+    }
+
     @Override
     public double estimateUtility(Person person, DiscreteModeChoiceTrip trip, List<? extends PlanElement> elements) {
         SwissPersonVariables personVariables = personPredictor.predictVariables(person, trip, elements);
@@ -265,6 +274,8 @@ public class SwissPtDetailedUtilityEstimator extends PtUtilityEstimator {
         utility += estimateCantonUtility(person);
         // service quality
         utility += estimateServiceQualityUtility(personVariables, trip);
+        // DRT legs inside the pt trip: a constant per leg (drtConstant, neutral by default)
+        utility += estimateDrtUtility(variables);
 
         if(variablesWriter.isInitiated()) {
             writeVariablesToCsv(person, trip, variables, personVariables, utility);
