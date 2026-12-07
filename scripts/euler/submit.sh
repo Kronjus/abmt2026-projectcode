@@ -1,0 +1,30 @@
+#!/bin/bash
+# Submit helper. You run it on Euler:   scripts/euler/submit.sh s0a | s0b | s1_smoke  [--dry-run]
+# --dry-run checks everything and prints the sbatch command without submitting.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+export ABMT_SCRIPTS="$HERE"
+source "$HERE/env.sh"
+
+variant="${1:-}"
+dry="${2:-}"
+script="$HERE/${variant}.sbatch"
+[ -n "$variant" ] && [ -f "$script" ] || { echo "usage: $0 s0a|s0b|s1_smoke [--dry-run]"; exit 1; }
+[ -n "${SCRATCH:-}" ] || { echo "SCRATCH is not set"; exit 1; }
+[ -d "$DATA_DIR" ] || { echo "scenario data not found: $DATA_DIR"; exit 1; }
+[ -f "$DIST_DIR/$JAR_NAME" ] || { echo "jar not found: $DIST_DIR/$JAR_NAME (run scripts/euler/build_dist.sh locally and upload dist/)"; exit 1; }
+
+stamp="$(date +%m%d-%H%M)"
+export RUN_DIR="$RUN_ROOT/r/${variant}-${stamp}"
+mkdir -p "$RUN_DIR" "$RUN_ROOT/logs"
+
+args=(--cpus-per-task="$CPUS" --mem-per-cpu="$MEM_PER_CPU" --time="$TIME_LIMIT" --chdir="$RUN_ROOT/logs"
+      --export="ALL,ABMT_SCRIPTS=$HERE,RUN_DIR=$RUN_DIR")
+[ -n "$EULER_ACCOUNT" ] && args+=(--account="$EULER_ACCOUNT")
+
+echo "run directory: $RUN_DIR"
+if [ "$dry" = "--dry-run" ]; then
+	echo "sbatch ${args[*]} $script"
+else
+	sbatch "${args[@]}" "$script"
+fi
