@@ -84,6 +84,8 @@ not kept. The table below is the history; of these runs, those of 2026-12-10 are
 | `s1_smoke_3it_seed518745_1210-1436` | 24334432 | `afca4b1` | S1 smoke with the fix, 7 min, COMPLETED, exit 0 |
 | `s1_60it_seed518745_1210-1452` | 24335921 | `afca4b1` | full S1 re-run with the fix, 60 iterations, 59 min, COMPLETED, exit 0 |
 | `s0a_60it_seed<seed>_1210-1618/1619`, `s1_60it_seed<seed>_1210-1618/1619` | 24344024 to 24344137 | `afca4b1` | 18 replication runs (9 seeds x S0a, S1), 27 to 68 min, all COMPLETED, exit 0; downloaded 2026-12-10 |
+| `s1town_smoke_3it_seed518745_1210-2330` | 24389669 | `afca4b1` | smoke run of S1 town-only (only line 533 replaced), submitted 2026-12-10 |
+| `s1town_60it_seed518745_1210-2330` | 24389671 | `afca4b1` | full S1 town-only run, starts only if the smoke run passes, submitted 2026-12-10 |
 
 - **The S1 run is superseded.** It was built from `266a4c9`, before commit `06f28e5`, which fixed wrong DRT ride times and
   distances. Its DRT service figures and mode-share effects are provisional. S0, S0a and S0b are not affected by the bug.
@@ -124,6 +126,7 @@ not kept. The table below is the history; of these runs, those of 2026-12-10 are
   `GIT_DESCRIBE`, `GIT_STATUS.sha256` and `JAR.sha256`.
 - `scripts/euler/submit.sh <s0a|s0b|s1|s1_smoke> [--dry-run]` (on Euler) makes the run directory and calls `sbatch`.
 - `scripts/euler/submit_seed.sh <seed>` submits S0a and S1 with the same seed.
+- `scripts/euler/submit_chain.sh s1|s1town` submits a smoke run and the full run behind it (starts only if the smoke checks pass).
 - `scripts/euler/common.sh` (`run_variant`) copies jar and config into the run, writes `meta/`, runs
   `org.eqasim.switzerland.ch_cmdp.RunSimulation`, and copies `meta/` into `output/`.
 - Analysis helpers (local): `compare_runs.py`, `check_s1_smoke.py`, `cohort_check.py`, `seed_spread.py`, `run_outputs.py`,

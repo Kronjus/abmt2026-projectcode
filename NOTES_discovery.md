@@ -419,9 +419,18 @@ The PT loss in the DRT area (about 14 % of the S0a area PT trips) is not seed no
 
 The bug lowered DRT demand somewhat, but it does not explain the PT loss in the DRT area. This comparison is of one seed; the ten-seed result is in 22.4.
 
-## 24. Scenario `s1town`: DRT replaces only line 533 (2026-12-10, branch `drt-town-only`, not run yet)
+## 24. Scenario `s1town`: DRT replaces only line 533 (2026-12-10, branch `drt-town-only`, submitted, no results yet)
 
 - **Scope:** line 533 is the only line that runs entirely inside Avenches; it is replaced by DRT. Line 540 stays a bus on its whole route, including its stops in Avenches. No corridor zone (`drtPt.corridorCentres` empty).
 - **Inputs** (new, gitignored): `data/Fribourg_10pct/drt_s1town_inputs/`, `fribourg_config_s1town.xml` (a copy of the S1 config with these paths, empty `corridorCentres` and `periodBoundaries` 34200,47820,60360). No Java change: `PrepareDrtPtScenario` and `GenerateDrtStops` with `--lines 533`, other options as for S1 (regenerating the S1 inputs this way gave identical files).
 - **Differences to S1:** 65 stops (all town; S1: 94), 3,956 synthetic lines (8,454), service 06:17 to 20:29 as line 533 (06:00 to 20:54). Fleet unchanged: 3 vehicles of 8 seats, depot at Avenches gare.
 - **Euler:** variants `s1town_smoke`, `s1town`. Compare with the S0a run of the same seed. `seed_spread.py` takes the DRT area from the S1 stops, so S1 and `s1town` are measured over the same area.
+- **Chained submission:** `scripts/euler/submit_chain.sh s1|s1town` submits the smoke run and the full run with `--dependency=afterok`. The full job first runs `check_s1_smoke.py` on the smoke run (`meta/smoke_check.txt`) and does not simulate if a check fails.
+- **Submitted 2026-12-10 23:30:** smoke job 24389669 (`r/s1town_smoke_3it_seed518745_1210-2330`), full job 24389671 (`r/s1town_60it_seed518745_1210-2330`), jar `afca4b1`. Uploaded inputs match the local files by sha256.
+
+### Where to pick up
+1. Mails to the ETH address report the end of each job. A cancelled full job (smoke job failed) shows as `CANCELLED` in `sacct`.
+2. With the VPN on: `ssh euler 'sacct -j 24389669,24389671 -X -o JobID,JobName%40,State,ExitCode,Elapsed'`.
+3. If both are `COMPLETED`: download `output/`, `meta/` and `run.log` of the full run to `results/s1town_60it_seed518745/` (before the scratch purge, about two weeks).
+4. Compare with S0a of seed 518745: `scripts/euler/seed_spread.py --s0a results/s0a_60it --s1 results/s1town_60it_seed518745`; the same with `results/s1_60it_seed518745` gives the S1 figures.
+5. `results/` and `data/` are gitignored: a second computer gets neither the scenario nor earlier runs from git.
