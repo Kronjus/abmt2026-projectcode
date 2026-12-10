@@ -9,7 +9,7 @@
 #   $RUN_ROOT/logs/    the SLURM logs
 #
 # Naming (the same everywhere):
-#   variant     s0a | s0b | s1 | s1_smoke            the job script <variant>.sbatch and the argument of submit.sh
+#   variant     s0a | s0b | s1 | s1_smoke | s1town | s1town_smoke   the job script <variant>.sbatch and the argument of submit.sh
 #   seed        SEED=<n> in the shell, default 518745 (the seed of the baseline config), see RANDOM_SEED below
 #   run name    <variant>_<last iteration>it_seed<seed>   e.g. s0a_60it_seed518745 (run_name below). Runs made
 #               before the seed was in the name are s0a_60it, s0b_60it, s1_60it (all seed 518745).
@@ -60,8 +60,8 @@ DIST_DIR="$RUN_ROOT/dist"
 last_iteration() {
 	case "$1" in
 		s0a|s0b) echo "$LAST_ITERATION_S0" ;;
-		s1) echo "$LAST_ITERATION_S1" ;;
-		s1_smoke) echo "$LAST_ITERATION_S1_SMOKE" ;;
+		s1|s1town) echo "$LAST_ITERATION_S1" ;;
+		s1_smoke|s1town_smoke) echo "$LAST_ITERATION_S1_SMOKE" ;;
 		*) return 1 ;;
 	esac
 }

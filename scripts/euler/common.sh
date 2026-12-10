@@ -32,6 +32,13 @@ run_variant() {
 
 	mkdir -p "$RUN_DIR/jar" "$RUN_DIR/config" "$RUN_DIR/meta"
 
+	# chained run (submit_chain.sh): the checks of the smoke run must pass before this one starts
+	if [ -n "${SMOKE_RUN_DIR:-}" ]; then
+		python3 "$ABMT_SCRIPTS/check_s1_smoke.py" "$SMOKE_RUN_DIR" > "$RUN_DIR/meta/smoke_check.txt" 2>&1 \
+			|| { cat "$RUN_DIR/meta/smoke_check.txt"; fail "smoke checks of $SMOKE_RUN_DIR failed, not starting"; }
+		log "smoke checks of $SMOKE_RUN_DIR passed"
+	fi
+
 	# the jar of the run: a copy, so that the run is not changed by a later upload
 	cp "$DIST_DIR/$JAR_NAME" "$RUN_DIR/jar/$JAR_NAME"
 	( cd "$RUN_DIR/jar" && sha256sum "$JAR_NAME" ) > "$RUN_DIR/meta/jar.sha256"
@@ -43,14 +50,14 @@ run_variant() {
 		ln -s "$entry" "$RUN_DIR/config/$(basename "$entry")"
 	done
 	cp --remove-destination "$DATA_DIR/$config" "$RUN_DIR/config/$config"
-	for entry in migrated drt_s1_inputs; do
+	for entry in migrated drt_s1_inputs drt_s1town_inputs; do
 		if [ -d "$DATA_DIR/$entry" ]; then
 			rm -rf "$RUN_DIR/config/$entry"   # a link (or copy) to the data folder: removes the link, not the target
 			cp -r "$DATA_DIR/$entry" "$RUN_DIR/config/$entry"
 		fi
 	done
 	( cd "$RUN_DIR/config" && sha256sum "$config" ) > "$RUN_DIR/meta/config.sha256"
-	( cd "$RUN_DIR/config" && { find migrated drt_s1_inputs -type f 2>/dev/null || true; } | sort | xargs -r sha256sum ) \
+	( cd "$RUN_DIR/config" && { find migrated drt_s1_inputs drt_s1town_inputs -type f 2>/dev/null || true; } | sort | xargs -r sha256sum ) \
 		> "$RUN_DIR/meta/inputs.sha256"
 
 	# what code made the run: git describe (and a hash of the working tree state) from the local build

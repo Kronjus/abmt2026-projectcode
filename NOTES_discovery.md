@@ -418,3 +418,10 @@ The PT loss in the DRT area (about 14 % of the S0a area PT trips) is not seed no
 | PT change in the DRT area beyond the canton [pp] | -0.97 | -0.91 |
 
 The bug lowered DRT demand somewhat, but it does not explain the PT loss in the DRT area. This comparison is of one seed; the ten-seed result is in 22.4.
+
+## 24. Scenario `s1town`: DRT replaces only line 533 (2026-12-10, branch `drt-town-only`, not run yet)
+
+- **Scope:** line 533 is the only line that runs entirely inside Avenches; it is replaced by DRT. Line 540 stays a bus on its whole route, including its stops in Avenches. No corridor zone (`drtPt.corridorCentres` empty).
+- **Inputs** (new, gitignored): `data/Fribourg_10pct/drt_s1town_inputs/`, `fribourg_config_s1town.xml` (a copy of the S1 config with these paths, empty `corridorCentres` and `periodBoundaries` 34200,47820,60360). No Java change: `PrepareDrtPtScenario` and `GenerateDrtStops` with `--lines 533`, other options as for S1 (regenerating the S1 inputs this way gave identical files).
+- **Differences to S1:** 65 stops (all town; S1: 94), 3,956 synthetic lines (8,454), service 06:17 to 20:29 as line 533 (06:00 to 20:54). Fleet unchanged: 3 vehicles of 8 seats, depot at Avenches gare.
+- **Euler:** variants `s1town_smoke`, `s1town`. Compare with the S0a run of the same seed. `seed_spread.py` takes the DRT area from the S1 stops, so S1 and `s1town` are measured over the same area.

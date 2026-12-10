@@ -12,7 +12,7 @@ source "$HERE/env.sh"
 variant="${1:-}"
 dry="${2:-}"
 script="$HERE/${variant}.sbatch"
-[ -n "$variant" ] && [ -f "$script" ] || { echo "usage: [SEED=<n>] $0 s0a|s0b|s1_smoke|s1 [--dry-run]"; exit 1; }
+[ -n "$variant" ] && [ -f "$script" ] || { echo "usage: [SEED=<n>] $0 s0a|s0b|s1_smoke|s1|s1town_smoke|s1town [--dry-run]"; exit 1; }
 [ -n "${SCRATCH:-}" ] || { echo "SCRATCH is not set"; exit 1; }
 [ -d "$DATA_DIR" ] || { echo "scenario data not found: $DATA_DIR"; exit 1; }
 [ -f "$DIST_DIR/$JAR_NAME" ] || { echo "jar not found: $DIST_DIR/$JAR_NAME (run scripts/euler/build_dist.sh locally and upload dist/)"; exit 1; }
@@ -26,6 +26,8 @@ args=(--job-name="abmt-$name" --output="abmt-$name-%j.log" --mail-type="$MAIL_TY
       --export="ALL,ABMT_SCRIPTS=$HERE,RUN_DIR=$RUN_DIR,SEED=$SEED")
 [ -n "$EULER_ACCOUNT" ] && args+=(--account="$EULER_ACCOUNT")
 [ -n "$MAIL_USER" ] && args+=(--mail-user="$MAIL_USER")
+# set by submit_chain.sh: start only after that job succeeded, and cancel this one if it did not
+[ -n "${AFTER_JOB:-}" ] && args+=(--dependency="afterok:$AFTER_JOB" --kill-on-invalid-dep=yes)
 
 echo "run: $name   seed: $SEED   run directory: $RUN_DIR   mail: $MAIL_TYPE to ${MAIL_USER:-the default address of ${USER:-your account}}"
 echo "when done, download $RUN_DIR/output/ to results/$name/output"
