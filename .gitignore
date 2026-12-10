@@ -1,42 +1,42 @@
-# Maven / build output
+# Build output
 target/
+out/
 dependency-reduced-pom.xml
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-buildNumber.properties
-.mvn/timing.properties
-.mvn/wrapper/maven-wrapper.jar
-
-# JVM
 *.class
+
+# Logs and JVM crash dumps
 *.log
 hs_err_pid*
 replay_pid*
 
-# IDEs
+# IDEs and editors
 .idea/
-*.idea
 *.iml
 *.iws
-out/
+.vscode/
 .classpath
 .project
-.settings
-.vscode
+.settings/
 
-# Python
+# Python and notebooks
 .venv/
 __pycache__/
 *.py[cod]
+.ipynb_checkpoints/
 
-# Local data, simulation output and tooling
+# Secrets and personal settings (this repository is public)
+.env
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Scenario data, simulation output and what is built for Euler (local only)
 /data/
-simulation_output
-/CLAUDE.md
-
-# Euler build output (scripts/euler/build_dist.sh)
-/dist/
 /results/
+/dist/
+/*.tar.gz
+/*.tgz
+simulation_output/
+melun_test/
