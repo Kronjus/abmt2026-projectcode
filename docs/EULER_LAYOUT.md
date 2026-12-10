@@ -53,6 +53,8 @@ abmt2026-projectcode/
 └── results/                               gitignored; downloads from Euler
     ├── s1_60it/output/                    S1 run (output folder), superseded
     ├── s1_smoke_3it_seed518745/output/    smoke run with the fix
+    ├── s1_60it_seed518745/output/         full S1 run with the fix (the valid S1)
+    ├── s1_60it_seed518745/analysis/       its notebook figures and CSVs
     ├── s1_60it/analysis/                  notebook figures and CSVs (analyse_s1.ipynb)
     ├── s0a_60it/                          S0a run, files directly inside (no output/ subfolder)
     ├── s0b_60it/                          S0b run, files directly inside
@@ -78,11 +80,11 @@ not kept. The table below is the history; only the two runs of 2026-12-10 are st
 | `s1_smoke-1207-1246` (old name) | 23919080 | `266a4c9` | S1 smoke, 9 min, COMPLETED, exit 0 (superseded) |
 | `s1-1207-1245` (old name) | none | none | no `run.txt` or `git_describe.txt`, looks like an aborted submission |
 | `s1_smoke_3it_seed518745_1210-1436` | 24334432 | `afca4b1` | S1 smoke with the fix, 7 min, COMPLETED, exit 0 |
-| `s1_60it_seed518745_1210-1452` | 24335921 | `afca4b1` | full S1 re-run with the fix, submitted 2026-12-10 |
+| `s1_60it_seed518745_1210-1452` | 24335921 | `afca4b1` | full S1 re-run with the fix, 60 iterations, 59 min, COMPLETED, exit 0 |
 
 - **The S1 run is superseded.** It was built from `266a4c9`, before commit `06f28e5`, which fixed wrong DRT ride times and
   distances. Its DRT service figures and mode-share effects are provisional. S0, S0a and S0b are not affected by the bug.
-  Its re-run is `s1_60it_seed518745_1210-1452`.
+  Its re-run is `s1_60it_seed518745_1210-1452`, downloaded to the PC on 2026-12-10; use that one.
 - **Smoke run with the fix (2026-12-10):** all checks of `check_s1_smoke.py` passed. Expected stop-pair ride time at
   iteration 0: median 7.6 min, max 28.1 min (superseded S1: 20.2 and 450.5). DRT requests of iterations 0 to 3
   (60, 76, 95, 103) are close to the superseded run (59, 74, 93, 101): four iterations say nothing yet about demand.

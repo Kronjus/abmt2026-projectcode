@@ -82,9 +82,9 @@ run is the first test of those.
 
 ## 5. Plan and open items
 
-1. Run S0a and S0b on Euler, compare with `compare_runs.py`. If neither is within 3 pp, tell the user before calibrating
+1. (S0a and S0b have been run.) Run S0a and S0b on Euler, compare with `compare_runs.py`. If neither is within 3 pp, tell the user before calibrating
    any constants.
-2. Run the S1 smoke job (iterations 0 to 3, now with the feedback loop), then `check_s1_smoke.py`.
+2. (Done.) Run the S1 smoke job (iterations 0 to 3, now with the feedback loop), then `check_s1_smoke.py`.
 3. Step 7, done (2026-12-07): `DrtObservationCollector` turns the DRT events of an iteration into estimator
    observations; `DrtFeedbackListener` adds them to `PooledDrtEstimator` at the next iteration start (respecting
    `freezeAfterIteration`) and rebuilds the routing copy from its W and T; the utility reads the same estimator. Outputs:
@@ -93,8 +93,12 @@ run is the first test of those.
    S1 run: W moved from the prior 300 s to 450 to 1000 s per cell, mean |dW| 451 s then 108 s. The spec's convergence
    check over about 20 iterations is part of the Euler run. Not built: the analysis-only fleet-state log
    `drt_request_state_iter<k>.csv`.
-4. Step 8: full S1 run (`s1.sbatch`, 60 iterations) and evaluation (`scripts/drtpt/analyse_drt_in_pt.ipynb`). No
-   fleet-size sweeps until the user asks.
+4. Step 8, done for seed 518745: full S1 run (`s1.sbatch`, 60 iterations) and evaluation
+   (`scripts/drtpt/analyse_s1.ipynb`). No fleet-size sweeps until the user asks.
+   The first S1 run had a routing bug (all links free in `FreeFlowTimes`, fixed in `06f28e5`) and was re-run on
+   2026-12-10 (`results/s1_60it_seed518745`): 122.5 DRT requests and 108 rides per day (last 10 iterations), 11.7 %
+   rejected, mean wait 5.8 min; PT share 7.93 % (S0a 7.94 %), PT change in the DRT area beyond the canton -0.91 pp.
+   Details: `NOTES_discovery.md` section 23. Open: the replication seeds. How to run: `docs/euler_runbook.md`.
 
 Commands:
 
@@ -108,7 +112,7 @@ scripts/euler/submit.sh s1                        # 60 iterations with the feedb
 rsync -a euler:$RUN_ROOT/r/s0a_60it_<MMDD-HHMM>/output/ results/s0a_60it/output/   # locally, per run
 python3 scripts/euler/compare_runs.py --reference-dir results/s0_old_60it/output --run S0a=results/s0a_60it/output --run S0b=results/s0b_60it/output --threshold 3
 python3 scripts/euler/check_s1_smoke.py results/s1_smoke_3it/output
-scripts/drtpt/analyse_s1.ipynb                    # S1 against S0a (results/s1_60it, results/s0a_60it)
+scripts/drtpt/analyse_s1.ipynb                    # S1 against S0a (results/s1_60it_seed518745, results/s0a_60it)
 ```
 
 ## 6. Disclosure

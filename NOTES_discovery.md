@@ -364,21 +364,40 @@ Step 7 (feedback loop feeding `PooledDrtEstimator` from events), step 8 (S1 run)
 - Checked locally with a fake `$SCRATCH` (dry runs of both seeds; the S1 job script with stub `java`: run name, `meta/run.txt` and `--config:global.randomSeed 271828` correct). Nothing was submitted.
 
 ### 22.2 Cohort check of the first seed (`scripts/euler/cohort_check.py`, S0a vs S1, seed 518745)
-PT trips of S0a matched by trip_id (184,316 of 184,324 matched); DRT area as in the notebook (start or end within 500 m of a DRT stop). What they are in S1:
+**Updated 2026-12-10 to the S1 re-run with the routing fix (section 23), `results/s1_60it_seed518745`.**
+PT trips of S0a matched by trip_id (184,314 of 184,324 matched); DRT area as in the notebook (start or end within 500 m of a DRT stop). What they are in S1:
 
 | cohort | trips | left PT | left [%] | -> car | -> car pass. | -> walk | -> bike | PT with drt leg | PT, no drt | of which lines or stops changed |
 |---|---|---|---|---|---|---|---|---|---|---|
-| (a) area, used 533/540 | 54 | 19 | 35.2 | 9 | 7 | 2 | 1 | 32 | 3 | 3 |
-| (b) area, no 533/540 | 304 | 52 | 17.1 | 14 | 34 | 4 | 0 | 62 | 190 | 2 (1.1 %) |
+| (a) area, used 533/540 | 54 | 18 | 33.3 | 8 | 7 | 2 | 1 | 35 | 1 | 1 |
+| (b) area, no 533/540 | 304 | 49 | 16.1 | 12 | 34 | 3 | 0 | 69 | 186 | 2 (1.1 %) |
 | (a') outside area, used 533/540 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| (c) rest of canton | 14,280 | 257 | 1.8 | 59 | 122 | 76 | 0 | 3 | 14,020 | 15 (0.1 %) |
+| (c) rest of canton | 14,281 | 261 | 1.8 | 53 | 132 | 76 | 0 | 3 | 14,017 | 24 (0.2 %) |
 
-- DRT area, gross: PT 358 -> 305 (matched trips), 71 leavers, 18 joiners (11 from car passenger, 6 car, 1 walk; 10 of them with a drt leg). At the rest-of-canton rates (leave 1.80 %, join 0.15 %) one would expect about 6 leavers and 8 joiners.
-- **The unexplained leavers are not background switching.** Cohort (b) leaves PT at 17.1 % against 1.8 % in the rest (about 5 of the 52 would be background), and 62 of its 304 trips (20 %) now contain a drt leg, so the DRT reaches far beyond the former 533/540 riders. The trips of (b) that stay PT without DRT keep their lines and stops (1.1 % changed, 0.1 % in the rest): the effect is a switch of the whole trip, not altered PT routes of the remaining PT trips.
-- Who leaves in (b): bus riders of lines 544 (29 of 52), 558, A00, 557, 234; 18 of 52 started or ended at a stop that 533/540 also served; they go mostly to car passenger (34) and car (14). Hypothesis, not tested: with the DRT in the routing copy, the router now returns PT routes with a DRT leg for these relations (cheaper in the router's generalised cost), which the mode choice values lower than the old bus route (expected wait W, up to 900 s in the corridor, and the rejection penalty), so PT loses to car passenger. Checking it needs the PT alternative of the leavers in S1 (the selected plans only hold the chosen mode).
+- DRT area, gross: PT 358 -> 309 (matched trips), 67 leavers, 18 joiners (13 from car passenger, 4 car, 1 walk; 12 of them with a drt leg). At the rest-of-canton rates (leave 1.83 %, join 0.17 %) one would expect about 7 leavers and 9 joiners.
+- **The unexplained leavers are not background switching.** Cohort (b) leaves PT at 16.1 % against 1.8 % in the rest (about 6 of the 49 would be background), and 69 of its 304 trips (23 %) now contain a drt leg, so the DRT reaches far beyond the former 533/540 riders. The trips of (b) that stay PT without DRT keep their lines and stops (1.1 % changed, 0.2 % in the rest): the effect is a switch of the whole trip, not altered PT routes of the remaining PT trips.
+- Who leaves in (b) (line and stop breakdown of the superseded first S1 run, not recomputed): bus riders of lines 544 (29 of 52), 558, A00, 557, 234; 18 of 52 started or ended at a stop that 533/540 also served; they go mostly to car passenger (34) and car (14). The routing bug of section 23 is not the explanation: with it fixed, (b) loses 49 instead of 52 trips. Hypothesis, not tested: with the DRT in the routing copy, the router now returns PT routes with a DRT leg for these relations (cheaper in the router's generalised cost), which the mode choice values lower than the old bus route (expected wait W, up to 900 s in the corridor, and the rejection penalty), so PT loses to car passenger. Checking it needs the PT alternative of the leavers in S1 (the selected plans only hold the chosen mode).
 
 ### 22.3 Stuck persons (final iteration, `stuckAndAbort`, transit drivers excluded)
-S0a 377, S1 380, none on a drt or drt_rejected leg in either (the same check as `check_s1_smoke.py`). The stuck persons are a baseline phenomenon (21.7), not a DRT effect.
+S0a 377, S1 378, none on a drt or drt_rejected leg in either (the same check as `check_s1_smoke.py`). The stuck persons are a baseline phenomenon (21.7), not a DRT effect.
 
 ### 22.4 Seed spread (`scripts/euler/seed_spread.py`)
-Pairs S0a and S1 by the seed in `meta/run.txt` and prints, per seed and as mean / sd / min / max: area PT trips and their change (trips, pp), area mode shares of both runs, and the S1 DRT KPIs (requests, rejection rate, mean and p75 wait). First seed: area PT 359 -> 305 (-54 trips, -0.97 pp); DRT 112 requests, 16.1 % rejected, mean wait 6.1 min. Tested on synthetic two-seed runs (`test_seed_spread.py`).
+Pairs S0a and S1 by the seed in `meta/run.txt` and prints, per seed and as mean / sd / min / max: area PT trips and their change (trips, pp), area mode shares of both runs, and the S1 DRT KPIs (requests, rejection rate, mean and p75 wait). First seed (re-run of section 23): area PT 359 -> 309 (-50 trips, -0.90 pp); DRT 122 requests, 12.3 % rejected, mean wait 6.0 min. Tested on synthetic two-seed runs (`test_seed_spread.py`).
+
+## 23. Free-flow routing bug and S1 re-run (2026-12-10)
+
+- **Bug:** `FreeFlowTimes` built `FreespeedTravelTimeAndDisutility(0.0, 0.0, 0.0)`, so every link cost 0 and the path between two stops was arbitrary. It inflated the expected DRT ride time T (half of all stop pairs more than twice too long at iteration 0, up to 450 min), the DRT leg distance and the free-flow denominator of the ride ratio. S0, S0a and S0b do not use this code.
+- **Fix:** `06f28e5` (cost = free-flow time), test `TestFreeFlowTimes`.
+- **Re-run:** `s1_60it_seed518745` (job 24335921, jar `afca4b1`, 60 iterations, health checks passed). The first S1 (`results/s1_60it`) is superseded.
+
+| seed 518745 | first S1 (bug) | re-run |
+|---|---|---|
+| DRT requests / rides per day (last 10 it.) | 112 / 95 | 122.5 / 108 |
+| DRT rejection rate [%] (last 10 it.) | 15.4 | 11.7 |
+| DRT mean wait [min] (last 10 it.) | 6.0 | 5.8 |
+| DRT vehicle-km per day (last 10 it.) | 471 | 535 |
+| longest stop-pair T, final iteration [min] | 458 | 43 |
+| PT share, whole run [%] (S0a 7.94) | 7.91 | 7.93 |
+| PT change in the DRT area beyond the canton [pp] | -0.97 | -0.91 |
+
+The bug lowered DRT demand somewhat, but it does not explain the PT loss in the DRT area. One seed only.
