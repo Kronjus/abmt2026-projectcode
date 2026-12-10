@@ -10,7 +10,9 @@
 #
 # Naming (the same everywhere):
 #   variant     s0a | s0b | s1 | s1_smoke            the job script <variant>.sbatch and the argument of submit.sh
-#   run name    <variant>_<last iteration>it         e.g. s0a_60it, s1_smoke_3it (run_name below)
+#   seed        SEED=<n> in the shell, default 518745 (the seed of the baseline config), see RANDOM_SEED below
+#   run name    <variant>_<last iteration>it_seed<seed>   e.g. s0a_60it_seed518745 (run_name below). Runs made
+#               before the seed was in the name are s0a_60it, s0b_60it, s1_60it (all seed 518745).
 #   SLURM job   abmt-<run name>                      log: $RUN_ROOT/logs/abmt-<run name>-<job id>.log
 #   run dir     $RUN_ROOT/r/<run name>_<MMDD-HHMM>   one per submission, never reused
 #   locally     results/<run name>/output            download of <run dir>/output/ (results/ is gitignored)
@@ -32,7 +34,13 @@ THREADS=12                             # global.numberOfThreads, used for the re
 QSIM_THREADS=12                        # qsim.numberOfThreads
 JAVA_XMX=12g                           # JVM heap (the old S0 used 8g; the same value for all runs)
 JAVA_MIN_MAJOR=25                      # the code is compiled for Java 25
-RANDOM_SEED=518745                     # global.randomSeed, the seed of the baseline config
+: "${SEED:=518745}"                    # global.randomSeed. Default: the seed of the baseline config (first runs).
+                                       # The only setting that may differ between runs of a variant: set SEED=<n>
+                                       # in the shell for a replication (submit.sh passes it on to the job).
+[[ "$SEED" =~ ^[0-9]+$ ]] || { echo "SEED must be a non-negative integer, not '$SEED'" >&2; return 1 2>/dev/null || exit 1; }
+RANDOM_SEED="$SEED"
+REPLICATION_SEEDS="271828 314159"      # the fixed seeds of the replications: 2nd seed 271828, 3rd seed 314159
+                                       # (submit_seed.sh <seed>; used for S0a and S1, see NOTES_discovery.md)
 FLOW_CAP_FACTOR=0.1                    # qsim.flowCapacityFactor = sample size
 STORAGE_CAP_FACTOR=0.1778279410038923  # qsim.storageCapacityFactor = 0.1^0.75 (SwitzerlandConfigurator.applySampleSizeRule)
 LAST_ITERATION_S0=60                   # iterations of S0a and S0b
@@ -57,9 +65,10 @@ last_iteration() {
 	esac
 }
 
-# run_name <variant>: <variant>_<last iteration>it, the name of the run everywhere (job, run dir, results folder)
+# run_name <variant>: <variant>_<last iteration>it_seed<seed>, the name of the run everywhere (job, run dir, results
+# folder), so that runs with different seeds cannot be confused
 run_name() {
 	local last
 	last=$(last_iteration "$1") || return 1
-	echo "${1}_${last}it"
+	echo "${1}_${last}it_seed${RANDOM_SEED}"
 }
