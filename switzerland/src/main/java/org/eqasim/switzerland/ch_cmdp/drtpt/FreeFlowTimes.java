@@ -31,8 +31,9 @@ public class FreeFlowTimes {
 		new TransportModeNetworkFilter(fullNetwork).filter(car, Set.of("car"));
 		this.network = car;
 
-		// free-flow time as the cost, no distance or money terms
-		FreespeedTravelTimeAndDisutility freeFlow = new FreespeedTravelTimeAndDisutility(0.0, 0.0, 0.0);
+		// free-flow time as the cost, no distance or money terms: the cost per second is performing - traveling, so
+		// traveling = -1 (all zeros would make every path free and the result arbitrary)
+		FreespeedTravelTimeAndDisutility freeFlow = new FreespeedTravelTimeAndDisutility(-1.0, 0.0, 0.0);
 		this.calculator = new SpeedyALTFactory().createPathCalculator(car, freeFlow, freeFlow);
 	}
 
