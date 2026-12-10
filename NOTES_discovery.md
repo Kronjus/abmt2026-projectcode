@@ -360,6 +360,7 @@ Step 7 (feedback loop feeding `PooledDrtEstimator` from events), step 8 (S1 run)
 - `env.sh`: `SEED` from the shell, default 518745 (the seed of the first runs); `RANDOM_SEED="$SEED"`, checked to be an integer. It is the only setting that may differ between runs of a variant. `submit.sh` passes it to the job (`--export ...,SEED=`), so the job sources the same value.
 - The seed is in the run name: `<variant>_<last iteration>it_seed<seed>` (job `abmt-<run name>`, run dir `r/<run name>_<MMDD-HHMM>`, locally `results/<run name>/output`), and on its own line `seed=<n>` in `meta/run.txt`. The first runs keep their names `s0a_60it`, `s0b_60it`, `s1_60it` (all seed 518745).
 - Replication seeds, fixed: **2nd seed 271828, 3rd seed 314159** (`REPLICATION_SEEDS` in `env.sh`). `scripts/euler/submit_seed.sh <seed> [--dry-run]` submits S0a and S1 with that seed; everything else is `env.sh` as for the first runs (module `stack/2024-06 openjdk/25`, 12 CPUs / threads / qsim threads, `-Xmx12g`, flow 0.1, storage 0.1778, 60 iterations, `fribourg_config_s0a.xml` / `fribourg_config_s1.xml`, so the same drtPt parameters).
+- **2026-12-10:** extended to ten seeds per variant: 518745, 271828, 314159, 141421, 161803, 173205, 223606, 264575, 577215, 662607. The 18 new jobs (S0a and S1, jar `afca4b1`) were submitted on 2026-12-10, job ids 24344024 to 24344137.
 - Jar: `dist/` at `eebdd16`. The first S1 ran with `266a4c9`; between the two only `RoutingModeAnalysisModule` (the binding `DrtPtModule` already had in S1) and a test were added, and the mobsim settings that `common.sh` now passes are already in `fribourg_config_s1.xml`. The replications therefore simulate the same model as the first runs.
 - Checked locally with a fake `$SCRATCH` (dry runs of both seeds; the S1 job script with stub `java`: run name, `meta/run.txt` and `--config:global.randomSeed 271828` correct). Nothing was submitted.
 
@@ -384,6 +385,22 @@ S0a 377, S1 378, none on a drt or drt_rejected leg in either (the same check as 
 ### 22.4 Seed spread (`scripts/euler/seed_spread.py`)
 Pairs S0a and S1 by the seed in `meta/run.txt` and prints, per seed and as mean / sd / min / max: area PT trips and their change (trips, pp), area mode shares of both runs, and the S1 DRT KPIs (requests, rejection rate, mean and p75 wait). First seed (re-run of section 23): area PT 359 -> 309 (-50 trips, -0.90 pp); DRT 122 requests, 12.3 % rejected, mean wait 6.0 min. Tested on synthetic two-seed runs (`test_seed_spread.py`).
 
+**Ten seeds (2026-12-10).** All 18 replication jobs ended with exit 0; the downloaded files match Euler's in size (no checksums compared, and the health checks of the notebook were not run on the new runs). `results/seed_spread_10seeds.csv`:
+
+| DRT area, 10 seeds | mean | sd | min | max |
+|---|---|---|---|---|
+| PT trips S0a | 357.3 | 4.2 | 348 | 363 |
+| PT trips S1 | 308.0 | 3.3 | 303 | 313 |
+| PT change [trips] | -49.3 | 5.3 | -57 | -37 |
+| PT change [pp] | -0.89 | 0.10 | -1.03 | -0.66 |
+| PT share S0a / S1 [%] | 6.44 / 5.55 | 0.08 / 0.06 | | |
+| DRT requests per day | 118.5 | 3.3 | 114 | 124 |
+| DRT rides per day | 103.8 | 3.5 | 99 | 110 |
+| DRT rejection rate [%] | 12.4 | 2.0 | 9.3 | 16.0 |
+| DRT mean wait [min] | 6.1 | 0.4 | 5.4 | 6.6 |
+
+The PT loss in the DRT area (about 14 % of the S0a area PT trips) is not seed noise. Its cause is still not explained, and the seeds say nothing about sensitivity to the fleet size, the mode parameters or the 10 % sample. The DRT KPIs here are those of the final iteration.
+
 ## 23. Free-flow routing bug and S1 re-run (2026-12-10)
 
 - **Bug:** `FreeFlowTimes` built `FreespeedTravelTimeAndDisutility(0.0, 0.0, 0.0)`, so every link cost 0 and the path between two stops was arbitrary. It inflated the expected DRT ride time T (half of all stop pairs more than twice too long at iteration 0, up to 450 min), the DRT leg distance and the free-flow denominator of the ride ratio. S0, S0a and S0b do not use this code.
@@ -400,4 +417,4 @@ Pairs S0a and S1 by the seed in `meta/run.txt` and prints, per seed and as mean 
 | PT share, whole run [%] (S0a 7.94) | 7.91 | 7.93 |
 | PT change in the DRT area beyond the canton [pp] | -0.97 | -0.91 |
 
-The bug lowered DRT demand somewhat, but it does not explain the PT loss in the DRT area. One seed only.
+The bug lowered DRT demand somewhat, but it does not explain the PT loss in the DRT area. This comparison is of one seed; the ten-seed result is in 22.4.

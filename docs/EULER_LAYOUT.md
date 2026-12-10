@@ -55,6 +55,8 @@ abmt2026-projectcode/
     ├── s1_smoke_3it_seed518745/output/    smoke run with the fix
     ├── s1_60it_seed518745/output/         full S1 run with the fix (the valid S1)
     ├── s1_60it_seed518745/analysis/       its notebook figures and CSVs
+    ├── s0a_60it_seed<seed>/, s1_60it_seed<seed>/   the 18 replications (output/, meta/, run.log)
+    ├── seed_spread_10seeds.csv            S0a vs S1 over ten seeds
     ├── s1_60it/analysis/                  notebook figures and CSVs (analyse_s1.ipynb)
     ├── s0a_60it/                          S0a run, files directly inside (no output/ subfolder)
     ├── s0b_60it/                          S0b run, files directly inside
@@ -70,7 +72,7 @@ files directly in `results/s0a_60it`; the helper scripts accept both layouts.
 On 2026-12-10 the run folders `s0a_60it_1207-1531`, `s0b_60it_1207-1531`, `s1-1207-1251`, `s1_smoke-1207-1246` and
 `s1-1207-1245` were **deleted from Euler**. The outputs of S0a, S0b and the old S1 are on the PC (checked file by file
 with sha256); their `run.log`, `meta/` and the SLURM logs are in `results/euler_run_records/`. The old smoke run was
-not kept. The table below is the history; only the two runs of 2026-12-10 are still in `r/`.
+not kept. The table below is the history; of these runs, those of 2026-12-10 are still in `r/`.
 
 | Run directory under `r/` | Job id | Code (git) | Result |
 |---|---|---|---|
@@ -81,6 +83,7 @@ not kept. The table below is the history; only the two runs of 2026-12-10 are st
 | `s1-1207-1245` (old name) | none | none | no `run.txt` or `git_describe.txt`, looks like an aborted submission |
 | `s1_smoke_3it_seed518745_1210-1436` | 24334432 | `afca4b1` | S1 smoke with the fix, 7 min, COMPLETED, exit 0 |
 | `s1_60it_seed518745_1210-1452` | 24335921 | `afca4b1` | full S1 re-run with the fix, 60 iterations, 59 min, COMPLETED, exit 0 |
+| `s0a_60it_seed<seed>_1210-1618/1619`, `s1_60it_seed<seed>_1210-1618/1619` | 24344024 to 24344137 | `afca4b1` | 18 replication runs (9 seeds x S0a, S1), 27 to 68 min, all COMPLETED, exit 0; downloaded 2026-12-10 |
 
 - **The S1 run is superseded.** It was built from `266a4c9`, before commit `06f28e5`, which fixed wrong DRT ride times and
   distances. Its DRT service figures and mode-share effects are provisional. S0, S0a and S0b are not affected by the bug.
@@ -88,15 +91,16 @@ not kept. The table below is the history; only the two runs of 2026-12-10 are st
 - **Smoke run with the fix (2026-12-10):** all checks of `check_s1_smoke.py` passed. Expected stop-pair ride time at
   iteration 0: median 7.6 min, max 28.1 min (superseded S1: 20.2 and 450.5). DRT requests of iterations 0 to 3
   (60, 76, 95, 103) are close to the superseded run (59, 74, 93, 101): four iterations say nothing yet about demand.
-- All completed runs used seed 518745, 12 CPUs, 24 GB, `-Xmx12g`.
+- All completed runs used 12 CPUs, 24 GB, `-Xmx12g`; all but the 18 replications used seed 518745.
 - Jar hashes: S1 `91d51f7e…`, S0a/S0b `c6108f0f…` (full hashes in each run's `meta/jar.sha256`).
 - The S1 and S0a runs use different jars. The diff `266a4c9..eebdd16` only adds routing-mode trip labels to every run,
   shared qsim start settings, run naming, mail and docs. The `output_config.xml` files of S1 and S0a agree on startTime,
   simStarttimeInterpretation, delayInstantTeleportationArrivals, flow/storage capacity, threads and seed, so S0a vs S1 is a
   like-for-like comparison.
 - First base-case runs outside `r/`: **(not verified)** whether anything of them is still there.
-- Replication seeds 271828 and 314159: no such run in `r/` or in `sacct` as of 2026-12-10. Their run names will end
-  in `_seed271828` / `_seed314159`.
+- Ten seeds per variant (S0a, S1): 518745 plus the replications 271828, 314159, 141421, 161803, 173205, 223606,
+  264575, 577215, 662607 (`REPLICATION_SEEDS` in `env.sh`). The S0a run of seed 518745 used jar `eebdd16`, all others
+  of S0a and S1 `afca4b1`; the Java code between the two differs only in `FreeFlowTimes` (DRT only, inactive in S0a).
 
 ## Naming and settings (single source: `scripts/euler/env.sh`)
 

@@ -39,8 +39,9 @@ JAVA_MIN_MAJOR=25                      # the code is compiled for Java 25
                                        # in the shell for a replication (submit.sh passes it on to the job).
 [[ "$SEED" =~ ^[0-9]+$ ]] || { echo "SEED must be a non-negative integer, not '$SEED'" >&2; return 1 2>/dev/null || exit 1; }
 RANDOM_SEED="$SEED"
-REPLICATION_SEEDS="271828 314159"      # the fixed seeds of the replications: 2nd seed 271828, 3rd seed 314159
-                                       # (submit_seed.sh <seed>; used for S0a and S1, see NOTES_discovery.md)
+REPLICATION_SEEDS="271828 314159 141421 161803 173205 223606 264575 577215 662607"
+                                       # the fixed seeds of the replications of S0a and S1: with 518745, ten seeds
+                                       # per variant (submit_seed.sh <seed>, see NOTES_discovery.md)
 FLOW_CAP_FACTOR=0.1                    # qsim.flowCapacityFactor = sample size
 STORAGE_CAP_FACTOR=0.1778279410038923  # qsim.storageCapacityFactor = 0.1^0.75 (SwitzerlandConfigurator.applySampleSizeRule)
 LAST_ITERATION_S0=60                   # iterations of S0a and S0b

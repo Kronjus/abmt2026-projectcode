@@ -158,6 +158,20 @@ scp -r "euler:$R/r/${RUN}_$STAMP/output" "results\$RUN\"
 
 The old `results\s1_60it` (superseded) stays untouched, for comparison.
 
+**Several runs at once (decided 2026-12-10).** Do not copy them with `scp -r`: a run has about 3,100 files, copied one
+at a time (18 runs, about 17 GB, took well over half an hour). Pack each run into one `tar` on Euler instead. No
+compression: about 88 % of the bytes are already `.gz` or `.png`. Or download only the files the analysis needs.
+The speed-up has not been measured, and neither have these commands:
+
+```powershell
+ssh euler "tar -cf $R/$RUN.tar -C $R/r/${RUN}_$STAMP output meta run.log"
+New-Item -ItemType Directory -Force "results\$RUN" | Out-Null
+scp "euler:$R/$RUN.tar" "results\$RUN\"
+tar -xf "results\$RUN\$RUN.tar" -C "results\$RUN"
+```
+
+The archive stays on `$SCRATCH` and in `results\$RUN`; delete both once the extracted files are checked.
+
 ## 8. Analyse
 
 1. In the first code cell of `scripts/drtpt/analyse_s1.ipynb`, change both `results/s1_60it` paths (`RUN_DIR`,

@@ -98,7 +98,9 @@ run is the first test of those.
    The first S1 run had a routing bug (all links free in `FreeFlowTimes`, fixed in `06f28e5`) and was re-run on
    2026-12-10 (`results/s1_60it_seed518745`): 122.5 DRT requests and 108 rides per day (last 10 iterations), 11.7 %
    rejected, mean wait 5.8 min; PT share 7.93 % (S0a 7.94 %), PT change in the DRT area beyond the canton -0.91 pp.
-   Details: `NOTES_discovery.md` section 23. Open: the replication seeds. How to run: `docs/euler_runbook.md`.
+   Replicated with ten seeds per variant: PT trips in the DRT area 357 (S0a) -> 308 (S1), change -49 +/- 5 (sd),
+   -0.89 +/- 0.10 pp; 118.5 DRT requests per day, 12.4 % rejected, mean wait 6.1 min (final iteration).
+   Details: `NOTES_discovery.md` sections 22.4 and 23. How to run: `docs/euler_runbook.md`.
 
 Commands:
 
