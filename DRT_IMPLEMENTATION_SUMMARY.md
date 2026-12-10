@@ -48,7 +48,7 @@ All simulations run on Euler and are started by the user. Nothing here was submi
 
 - `env.sh`: the single source of run settings (seed, capacity, Java module, memory, CPUs, threads), sourced by every job.
 - Naming, the same everywhere (defined in `env.sh`): variant `s0a | s0b | s1 | s1_smoke`; run name
-  `<variant>_<last iteration>it` (e.g. `s0a_60it`); SLURM job `abmt-<run name>`; run directory
+  `<variant>_<last iteration>it_seed<seed>` (e.g. `s0a_60it_seed518745`; `SEED=<n>` in the shell, default 518745; the first runs are `s0a_60it`, `s1_60it`); SLURM job `abmt-<run name>`; run directory
   `$RUN_ROOT/r/<run name>_<MMDD-HHMM>`; locally `results/<run name>/output` (gitignored). The old S0 reference is
   `results/s0_old_60it/output`.
 - Settings shared by every run (`common.sh`): seed, threads, capacity factors, events and plans written at the last

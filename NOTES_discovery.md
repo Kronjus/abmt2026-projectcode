@@ -353,3 +353,32 @@ Step 7 (feedback loop feeding `PooledDrtEstimator` from events), step 8 (S1 run)
 - Transit drivers (ids `pt_...`) are reported as stuck at the end of the 30 h day (3,819 of 3,838 events) and are no longer counted by the handler and `check_s1_smoke.py`.
 - Result S1: start-up reroute 60 trips, 59 with a drt leg; 68 DRT rides in 2 iterations; 25 of 58 and 19 of 54 requests rejected; every rejection teleported (counts equal the events); no synthetic line in the mobsim; all drt trips keep routing mode `pt`. Mean wait 3695 s and 2146 s (3 vehicles for a DRT-heavy sample, not representative).
 - **Stuck persons are a baseline phenomenon**: S0 on the same sample has 19 (iteration 0) and 20 (iteration 1) stuck persons, S1 has 18 and 19, nearly the same persons, almost all waiting for PT at the end of the day. So `check_s1_smoke.py` check "zero stuck persons" is too strict: it should compare with an S0 count (open). One person (6842419) is stuck only in S1 (a drt leg, then waiting for PT).
+
+## 22. Sixth round (2026-12-07): seed replications, cohort check, stuck persons
+
+### 22.1 Seed override and replication jobs (prepared, not submitted)
+- `env.sh`: `SEED` from the shell, default 518745 (the seed of the first runs); `RANDOM_SEED="$SEED"`, checked to be an integer. It is the only setting that may differ between runs of a variant. `submit.sh` passes it to the job (`--export ...,SEED=`), so the job sources the same value.
+- The seed is in the run name: `<variant>_<last iteration>it_seed<seed>` (job `abmt-<run name>`, run dir `r/<run name>_<MMDD-HHMM>`, locally `results/<run name>/output`), and on its own line `seed=<n>` in `meta/run.txt`. The first runs keep their names `s0a_60it`, `s0b_60it`, `s1_60it` (all seed 518745).
+- Replication seeds, fixed: **2nd seed 271828, 3rd seed 314159** (`REPLICATION_SEEDS` in `env.sh`). `scripts/euler/submit_seed.sh <seed> [--dry-run]` submits S0a and S1 with that seed; everything else is `env.sh` as for the first runs (module `stack/2024-06 openjdk/25`, 12 CPUs / threads / qsim threads, `-Xmx12g`, flow 0.1, storage 0.1778, 60 iterations, `fribourg_config_s0a.xml` / `fribourg_config_s1.xml`, so the same drtPt parameters).
+- Jar: `dist/` at `eebdd16`. The first S1 ran with `266a4c9`; between the two only `RoutingModeAnalysisModule` (the binding `DrtPtModule` already had in S1) and a test were added, and the mobsim settings that `common.sh` now passes are already in `fribourg_config_s1.xml`. The replications therefore simulate the same model as the first runs.
+- Checked locally with a fake `$SCRATCH` (dry runs of both seeds; the S1 job script with stub `java`: run name, `meta/run.txt` and `--config:global.randomSeed 271828` correct). Nothing was submitted.
+
+### 22.2 Cohort check of the first seed (`scripts/euler/cohort_check.py`, S0a vs S1, seed 518745)
+PT trips of S0a matched by trip_id (184,316 of 184,324 matched); DRT area as in the notebook (start or end within 500 m of a DRT stop). What they are in S1:
+
+| cohort | trips | left PT | left [%] | -> car | -> car pass. | -> walk | -> bike | PT with drt leg | PT, no drt | of which lines or stops changed |
+|---|---|---|---|---|---|---|---|---|---|---|
+| (a) area, used 533/540 | 54 | 19 | 35.2 | 9 | 7 | 2 | 1 | 32 | 3 | 3 |
+| (b) area, no 533/540 | 304 | 52 | 17.1 | 14 | 34 | 4 | 0 | 62 | 190 | 2 (1.1 %) |
+| (a') outside area, used 533/540 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
+| (c) rest of canton | 14,280 | 257 | 1.8 | 59 | 122 | 76 | 0 | 3 | 14,020 | 15 (0.1 %) |
+
+- DRT area, gross: PT 358 -> 305 (matched trips), 71 leavers, 18 joiners (11 from car passenger, 6 car, 1 walk; 10 of them with a drt leg). At the rest-of-canton rates (leave 1.80 %, join 0.15 %) one would expect about 6 leavers and 8 joiners.
+- **The unexplained leavers are not background switching.** Cohort (b) leaves PT at 17.1 % against 1.8 % in the rest (about 5 of the 52 would be background), and 62 of its 304 trips (20 %) now contain a drt leg, so the DRT reaches far beyond the former 533/540 riders. The trips of (b) that stay PT without DRT keep their lines and stops (1.1 % changed, 0.1 % in the rest): the effect is a switch of the whole trip, not altered PT routes of the remaining PT trips.
+- Who leaves in (b): bus riders of lines 544 (29 of 52), 558, A00, 557, 234; 18 of 52 started or ended at a stop that 533/540 also served; they go mostly to car passenger (34) and car (14). Hypothesis, not tested: with the DRT in the routing copy, the router now returns PT routes with a DRT leg for these relations (cheaper in the router's generalised cost), which the mode choice values lower than the old bus route (expected wait W, up to 900 s in the corridor, and the rejection penalty), so PT loses to car passenger. Checking it needs the PT alternative of the leavers in S1 (the selected plans only hold the chosen mode).
+
+### 22.3 Stuck persons (final iteration, `stuckAndAbort`, transit drivers excluded)
+S0a 377, S1 380, none on a drt or drt_rejected leg in either (the same check as `check_s1_smoke.py`). The stuck persons are a baseline phenomenon (21.7), not a DRT effect.
+
+### 22.4 Seed spread (`scripts/euler/seed_spread.py`)
+Pairs S0a and S1 by the seed in `meta/run.txt` and prints, per seed and as mean / sd / min / max: area PT trips and their change (trips, pp), area mode shares of both runs, and the S1 DRT KPIs (requests, rejection rate, mean and p75 wait). First seed: area PT 359 -> 305 (-54 trips, -0.97 pp); DRT 112 requests, 16.1 % rejected, mean wait 6.1 min. Tested on synthetic two-seed runs (`test_seed_spread.py`).
